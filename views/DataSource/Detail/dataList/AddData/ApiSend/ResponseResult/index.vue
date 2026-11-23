@@ -28,7 +28,7 @@
         <a-table
           :columns="columns"
           :data-source="requestData"
-          size="small"
+          size="small" :pagination="{ size: 'default' }"
           bordered
           :scroll="{ y: 250 }"
         />
@@ -41,7 +41,7 @@
         <a-table
           :columns="columns"
           :data-source="headersData"
-          size="small"
+          size="small" :pagination="{ size: 'default' }"
           bordered
           :scroll="{ y: 250 }"
         />
