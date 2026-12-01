@@ -12,7 +12,7 @@
       <template #actions>
         <a-tooltip
           :title="$t('DataSource.CommandList.100015-3')"
-          v-if="typeId === 'api'"
+          v-if="typeId === 'api' && canImport"
         >
           <FileUpload
             v-model:value="importSourceData"
@@ -117,6 +117,10 @@ const props = defineProps({
   commands: {
     type: Array as PropType<Command[]>,
     default: () => []
+  },
+  canImport: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -141,6 +145,7 @@ const handleSearch = (value: string) => {
 }
 
 const handleImportSourceDataChange = (data: any) => {
+  if (props.typeId !== 'api' || !props.canImport) return
   emit('importChange', data)
 }
 

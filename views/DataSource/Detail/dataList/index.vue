@@ -4,6 +4,7 @@
       ref="commandListRef"
       :typeId="typeId"
       :commands="commands"
+      :can-import="canImport"
       @add="handleAdd"
       @edit="handleEdit"
       @delete="handleDelete"
@@ -70,6 +71,7 @@ import CommandList from './AddData/components/CommandList.vue'
 import CommandModal from './AddData/components/CommandModal.vue'
 import DebugModal from './AddData/components/DebugModal.vue'
 import { useI18n } from 'vue-i18n'
+import { useAuthStore } from '@jetlinks-web-core/store'
 import {
   deleteDataSourceCommand,
   importDataSource,
@@ -80,6 +82,8 @@ import {
 defineOptions({ name: 'DataList' })
 
 const { t: $t } = useI18n()
+const authStore = useAuthStore()
+const canImport = computed(() => authStore.hasPermission('system/DataSource:import'))
 
 interface DataSourceInfo {
   id: string
@@ -155,6 +159,8 @@ const refreshData = async () => {
 
 // 导入数据源处理
 const handleImportChange = async (data: ImportData) => {
+  // 上传完成时再次校验，避免上传期间撤销权限后仍发起导入。
+  if (typeId.value !== 'api' || !canImport.value) return
   try {
     const accessUrl = data.file.response.result.accessUrl
     const res = await importDataSource(props.info.id, typeId.value, {

@@ -295,6 +295,31 @@
                   "ja": "カテゴリを編集",
                   "ja_JP": "カテゴリを編集"
                 }
+              },
+              {
+                "id": "import",
+                "name": "导入",
+                "i18nMessages": {
+                  "zh_CN": "导入",
+                  "en_US": "Import",
+                  "en": "Import",
+                  "ja": "インポート",
+                  "ja_JP": "インポート"
+                },
+                "permissions": [
+                  {
+                    "permission": "datasource",
+                    "actions": [
+                      "import"
+                    ]
+                  },
+                  {
+                    "permission": "file",
+                    "actions": [
+                      "upload-static"
+                    ]
+                  }
+                ]
               }
             ],
             "accessSupport": "support",
