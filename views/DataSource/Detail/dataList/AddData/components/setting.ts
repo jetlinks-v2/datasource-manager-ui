@@ -20,7 +20,7 @@ export const paramColumns: TableColumnType<ParamItem>[] = [
     title: i18n.global.t('DataSource.Setting.100081-0'),
     key: 'enable',
     dataIndex: 'enable',
-    width: '80px',
+    width: '130px',
     align: 'center'
   },
   {
