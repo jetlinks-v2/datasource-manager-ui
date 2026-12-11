@@ -12,6 +12,9 @@
         "ja_JP": "システム設定"
       }
     },
+    "options": {
+      "app": { "code":"system" }
+    },
     "id": "fd1670b860ae58cc58bcd01d027ccd35",
     "url": "/system",
     "icon": "icon-xitongshezhi",
