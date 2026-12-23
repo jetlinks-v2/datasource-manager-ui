@@ -1,7 +1,4 @@
 import { request } from '@jetlinks-web/core'
-import { getToken } from '@jetlinks-web/utils'
-import { TOKEN_KEY_URL } from '@jetlinks-web/constants'
-import { getBaseApi } from '@jetlinks-web-core/utils'
 
 /**
  * 批量上传
@@ -20,8 +17,4 @@ export const fileBatchUpload = (data: any, publicAccess?: boolean) => {
  * @param thumb 压缩参数
  * @returns
  */
-export const getFileUrlById = (id: string, thumb?: string) => {
-  const thumbParam = thumb ? `&thumb=${thumb}` : ''
-  const token = `${TOKEN_KEY_URL}=${getToken()}`
-  return `${getBaseApi()}/file/${id}?${token}${thumbParam}`
-}
+export { getFileUrlById } from '@jetlinks-web-core/services/file-address'
