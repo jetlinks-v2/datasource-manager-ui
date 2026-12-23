@@ -34,9 +34,4 @@ export const spaceValidator = async (_: any, value: string): Promise<void> => {
  * @param id
  * @param thumb 压缩参数: 长_宽
  */
-export const getImageUrl = (id: string, thumb?: string) => {
-  if (id.includes('localhost')) {
-    return getImage(id.replace('localhost', ''))
-  }
-  return getFileUrlById(id, thumb)
-}
+export { getImageUrl } from '@jetlinks-web-core/services/file-address'
