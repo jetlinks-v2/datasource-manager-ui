@@ -29,7 +29,7 @@
               <template #icon>
                 <AIcon
                   type="ReadOutlined"
-                  style="color: #1890ff"
+                  style="color: var(--shell-accent-sky-ink)"
                 />
               </template>
             </a-button>
@@ -108,7 +108,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import LuaScriptEditor from './LuaScriptEditor.vue'
 import MonacoEditor from '@jetlinks-web-core/components/MonacoEditor/monacoEditor.vue'
 import CheckTest from '@datasource-manager-ui/views/DataSource/Detail/dataList/AddData/components/CheckTest/index.vue'
@@ -155,12 +155,12 @@ const outputTypeEnum = ref([
   { value: 'OBJECT', label: $t('DataSource.RedisScriptQuery.100078-12') }
 ])
 
-const helpContent = ref(`-- Redis Lua 脚本示例
+const helpContent = ref(`-- ${$t('DataSource.workspace.example')}
 
 local pattern = \${pattern}
 local value = \${value}
 
--- 获取键值
+-- ${$t('DataSource.workspace.getKey')}
 local result = redis.call('GET', key)
 
 return result`)

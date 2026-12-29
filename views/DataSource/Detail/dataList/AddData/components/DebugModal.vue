@@ -1,5 +1,6 @@
 <template>
   <a-modal
+    :maskClosable="false"
     open
     :title="$t('DataSource.DebugModal.100089-0')"
     centered
@@ -74,10 +75,7 @@
         <div class="section-content">
           <template v-if="debugLoading">
             <div class="loading-wrapper">
-              <a-spin
-                size="large"
-                :tip="$t('DataSource.DebugModal.100089-6')"
-              />
+              <a-skeleton active :paragraph="{ rows: 4 }" />
             </div>
           </template>
           <template v-else-if="debugResult">
@@ -144,7 +142,7 @@
 <script setup lang="ts">
 import JsonEditor from './JsonEditor.vue'
 import { queryDataSourceCommand } from '@datasource-manager-ui/api/data/datasource'
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import { moduleRegistry } from '@jetlinks-web-core/utils/module-registry'
 import { useI18n } from 'vue-i18n'
 
@@ -252,7 +250,7 @@ onMounted(() => {
     }
 
     .anticon {
-      color: #1890ff;
+      color: var(--shell-accent-sky-ink);
       font-size: 20px;
     }
   }
@@ -265,10 +263,10 @@ onMounted(() => {
     .meta-item {
       display: flex;
       font-size: 14px;
-      color: #8c8c8c;
+      color: var(--text-color-secondary);
 
       span {
-        color: #262626;
+        color: var(--text-color);
         margin-right: 8px;
         white-space: nowrap;
       }
@@ -326,19 +324,19 @@ onMounted(() => {
     align-items: center;
     justify-content: space-between;
     padding-bottom: 16px;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid var(--line);
 
     .execute-time {
-      color: #8c8c8c;
+      color: var(--text-color-secondary);
       font-size: 14px;
     }
   }
 
   .result-data {
     flex: 1;
-    border: 1px solid #d9d9d9;
+    border: 1px solid var(--line-strong);
     overflow: hidden;
-    background: #fff;
+    background: var(--bg);
   }
 }
 

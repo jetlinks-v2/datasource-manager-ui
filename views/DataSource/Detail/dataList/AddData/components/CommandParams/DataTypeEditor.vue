@@ -86,7 +86,7 @@
 
 <script setup lang="ts">
 import useClipboard from 'vue-clipboard3'
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import { useDataTypeManagement } from './setting'
 import { isArray } from 'lodash-es'
 import { useI18n } from 'vue-i18n'
@@ -285,7 +285,7 @@ watch(
 
 .tab-container {
   display: flex;
-  background-color: #f0f2f5;
+  background-color: var(--bg-hover);
   border-radius: 8px;
   padding: 3px;
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -299,10 +299,10 @@ watch(
   border-radius: 6px;
   cursor: pointer;
   text-align: center;
-  transition: all 0.3s ease;
+  transition: color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast);
   margin: 0 2px;
   font-size: 13px;
-  color: #666;
+  color: var(--text-color-secondary);
   position: relative;
   overflow: hidden;
   white-space: nowrap;
@@ -311,13 +311,13 @@ watch(
   justify-content: center;
 
   &:hover {
-    color: var(--ant-primary-color);
+    color: var(--shell-accent-sky-ink);
     background-color: rgba(0, 0, 0, 0.02);
   }
 
   &.active {
-    background-color: white;
-    color: var(--ant-primary-color);
+    background-color: var(--bg);
+    color: var(--shell-accent-sky-ink);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     font-weight: 500;
   }
@@ -335,8 +335,8 @@ watch(
 .popover-body {
   padding: 0 8px;
   border-radius: 8px;
-  background-color: #fafafa;
-  border: 1px solid #f0f0f0;
+  background-color: var(--bg-hover);
+  border: 1px solid var(--line);
 }
 
 .popover-footer {
@@ -362,6 +362,6 @@ watch(
   border-radius: 4px;
   margin-bottom: 8px;
   overflow: hidden;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line);
 }
 </style>

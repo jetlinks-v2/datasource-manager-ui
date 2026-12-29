@@ -107,7 +107,7 @@
 
 <script setup lang="ts">
 import { cloneDeep } from 'lodash-es'
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import ParamConfigTable from '../../components/ParamConfigTable.vue'
 import JsonEditor from '../../components/JsonEditor.vue'
 import { paramColumns, type ParamItem } from '../../components/setting'
@@ -310,7 +310,7 @@ const validateAll = async (): Promise<boolean> => {
 
     return true
   } catch (error) {
-    console.error('验证失败:', error)
+    console.error(error)
     onlyMessage($t('DataSource.WebSocketRequestParams.100085-10'), 'error')
     return false
   }
@@ -365,7 +365,7 @@ defineExpose({
 
 <style scoped lang="less">
 :deep(.table-striped) {
-  background-color: #fafafa;
+  background-color: var(--bg-hover);
 }
 
 .message-container {

@@ -38,8 +38,8 @@ defineProps<{
 
 <style lang="less" scoped>
 .info-card {
-  background: #fff;
-  border: 1px solid #e8e8e8;
+  background: var(--bg);
+  border: 1px solid var(--line);
   border-radius: 4px;
   overflow: hidden;
 
@@ -47,13 +47,13 @@ defineProps<{
     display: flex;
     align-items: center;
     padding: 12px 16px;
-    background: #fafafa;
-    border-bottom: 1px solid #e8e8e8;
+    background: var(--bg-hover);
+    border-bottom: 1px solid var(--line);
 
     .header-icon {
       font-size: 16px;
       margin-right: 8px;
-      color: #1890ff;
+      color: var(--shell-accent-sky-ink);
     }
 
     .header-title {
@@ -73,7 +73,7 @@ defineProps<{
       padding: 8px 0;
 
       &:not(:last-child) {
-        border-bottom: 1px solid #f0f0f0;
+        border-bottom: 1px solid var(--line);
       }
 
       .info-label {
@@ -90,7 +90,7 @@ defineProps<{
         flex: 1;
 
         &.highlight {
-          color: #52c41a;
+          color: var(--success);
           font-weight: 500;
         }
       }

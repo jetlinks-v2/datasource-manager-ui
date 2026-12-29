@@ -4,7 +4,6 @@
       v-model:activeKey="activeKey"
       :tabBarStyle="{ margin: '0 0 0 25px' }"
       type="card"
-      @change="handleTabChange"
     >
       <a-tab-pane
         key="fields"
@@ -57,32 +56,22 @@
         key="data"
         :tab="$t('DataSource.TableContent.100087-1')"
       >
-        <template v-if="showDataTable">
-          <j-pro-table
-            :columns="dataColumns"
-            :params="dataQueryParams"
-            :request="handleRequest"
-            mode="TABLE"
-            size="small"
-            class="custom-table"
-            style="padding: 0 0 24px 24px"
-          >
-            <template #emptyText>
-              <div></div>
-            </template>
-          </j-pro-table>
-        </template>
-        <template v-else>
-          <div class="empty-table">
-            <j-empty />
-          </div>
-        </template>
+        <QueryPage
+          v-if="activeKey === 'data' && currentTable"
+          :key="currentTable"
+          :columns="dataColumns"
+          :request="handleRequest"
+          size="small"
+          class="custom-table"
+          style="padding: 0 0 24px 24px"
+        />
       </a-tab-pane>
     </a-tabs>
   </div>
 </template>
 
 <script setup lang="ts">
+import QueryPage from '../../QueryPage.vue'
 import { queryDataSource } from '@datasource-manager-ui/api/data/datasource'
 import { useI18n } from 'vue-i18n'
 
@@ -100,11 +89,6 @@ const typeId = route.query.typeId as string
 const dataSourceId = route.params.id as string
 const activeKey = ref('fields')
 const dataColumns = ref<any>([])
-const showDataTable = ref(false)
-const dataQueryParams = ref<any>({
-  pageIndex: 0,
-  pageSize: 12
-})
 
 const fieldColumns = [
   {
@@ -179,51 +163,14 @@ const fieldColumns = [
   }
 ]
 
-const handleRequest = (request: any) =>
-  new Promise((resolve) => {
-    if (props.currentTable) {
-      queryDataSource(typeId, dataSourceId, 'QueryPager', request)
-        .then((resp: any) => {
-          handleColumns(resp.result.data)
-          resolve({
-            code: resp.status,
-            status: resp.status,
-            success: resp.success,
-            result: {
-              data: resp.result.data,
-              pageSize: resp.result.pageSize,
-              pageIndex: resp.result.pageIndex,
-              total: resp.result.total
-            }
-          })
-        })
-        .catch(() => {
-          resolve({ code: 'error', status: 500, success: false })
-        })
-    } else {
-      resolve({
-        code: 200,
-        status: 200,
-        success: true,
-        result: {
-          data: [],
-          pageSize: 0,
-          pageIndex: 0,
-          total: 0
-        }
-      })
-    }
+const handleRequest = async (request: Record<string, unknown>, { signal }: { signal: AbortSignal }) => {
+  const response = await queryDataSource(typeId, dataSourceId, 'QueryPager', {
+    ...request, table: props.currentTable
   })
-
-const handleTabChange = (key: any) => {
-  if (key === 'data') {
-    showDataTable.value = true
-    dataQueryParams.value = {
-      table: props.currentTable,
-      pageIndex: 0,
-      pageSize: 12
-    }
-  }
+  if (signal.aborted || !response.success || !response.result) return response
+  const rows = response.result.data ?? []
+  handleColumns(rows)
+  return response
 }
 
 const handleColumns = (arr: any) => {
@@ -239,16 +186,9 @@ const handleColumns = (arr: any) => {
   } else {
     dataColumns.value = []
   }
-
-  showDataTable.value = dataColumns.value.length > 0
 }
 
-watch(
-  () => props.currentTable,
-  () => {
-    handleTabChange(activeKey.value)
-  }
-)
+watch(() => props.currentTable, () => { dataColumns.value = [] })
 </script>
 
 <style scoped lang="less">

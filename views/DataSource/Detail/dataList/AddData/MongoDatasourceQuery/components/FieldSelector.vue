@@ -110,7 +110,7 @@ watch(
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  border-left: 1px solid #e8e8e8;
+  border-left: 1px solid var(--line);
 
   .title {
     display: flex;
@@ -127,6 +127,7 @@ watch(
   .fields-table {
     flex: 1;
     overflow: auto;
+    overscroll-behavior: contain;
   }
 }
 </style>

@@ -93,7 +93,7 @@ import { cloneDeep, isArray } from 'lodash-es'
 import { ParamsSpec } from '../../type'
 import DataTypeCell from './DataTypeCell.vue'
 import FormItem from '@datasource-manager-ui/views/DataSource/components/FormItem.vue'
-import { randomString } from '@jetlinks-web/utils'
+import { randomString } from '@jetlinks-web-core/utils'
 import { useDataTypeManagement } from './setting'
 import { useI18n } from 'vue-i18n'
 
@@ -527,7 +527,7 @@ defineExpose({ tableData, validateAllData, selectedOutputTreeData, selectAll })
 
 <style scoped lang="less">
 :deep(.table-striped) {
-  background-color: #fafafa;
+  background-color: var(--bg-hover);
 }
 
 :deep(.ant-table-cell-with-append) {
@@ -554,7 +554,7 @@ defineExpose({ tableData, validateAllData, selectedOutputTreeData, selectAll })
     background-color: transparent;
   }
   50% {
-    background-color: #fff2e8;
+    background-color: var(--warning-bg);
   }
   100% {
     background-color: transparent;

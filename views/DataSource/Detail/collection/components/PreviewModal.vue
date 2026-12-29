@@ -105,7 +105,7 @@ const handleClose = () => {
 .preview-modal-mask {
   position: fixed;
   inset: 0;
-  z-index: 999;
+  z-index: var(--z-modal);
   background-color: rgba(0, 0, 0, 0.45);
 }
 
@@ -114,7 +114,7 @@ const handleClose = () => {
   max-height: 80vh;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--bg);
 }
 
 .preview-tabs {

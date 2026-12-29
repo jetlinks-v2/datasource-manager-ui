@@ -11,7 +11,7 @@
     >
       <a-tooltip
         :title="errorMessage"
-        color="#ff4d4f"
+        color="var(--danger)"
         placement="topRight"
       >
         <a-select
@@ -66,7 +66,7 @@
         v-if="isEditableDataType(record.dataType.type, mode)"
         :style="{
           marginLeft: '12px',
-          color: hasError ? 'red' : '#1677ff',
+          color: hasError ? 'var(--danger)' : 'var(--shell-accent-sky-ink)',
           cursor: 'pointer'
         }"
       />
@@ -160,7 +160,7 @@ const handleEditorCancel = () => {
     right: 0;
     bottom: 0;
     left: 0;
-    z-index: 1030;
+    z-index: var(--z-drawer);
     background-color: rgba(0, 0, 0, 0.3);
     backdrop-filter: blur(1px);
   }

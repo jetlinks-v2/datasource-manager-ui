@@ -107,7 +107,7 @@ import { transformArray } from './components/utils'
 import type { TypeId } from '../../type'
 import { DATA_TYPE_ITEM } from '../../../components/table'
 import type { FormData, QueryParam, OutputConfig, ApiMethod } from './type'
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import { useI18n } from 'vue-i18n'
 
 const { t: $t } = useI18n()
@@ -293,7 +293,7 @@ const validateForm = async (): Promise<boolean> => {
     await formRef.value?.validate()
     return true
   } catch (error: unknown) {
-    handleError(error, '表单验证失败')
+    handleError(error, $t('DataSource.workspace.validation'))
     return false
   }
 }
@@ -532,7 +532,7 @@ const handleSave = async () => {
       await handler()
     }
   } catch (error: unknown) {
-    handleError(error, '操作失败')
+    handleError(error, $t('DataSource.workspace.failed'))
   } finally {
     loading.value = false
   }
@@ -712,16 +712,16 @@ onMounted(() => {
   }
 
   &::-webkit-scrollbar-track {
-    background: #f1f1f1;
+    background: var(--bg-hover);
     border-radius: 3px;
   }
 
   &::-webkit-scrollbar-thumb {
-    background: #888;
+    background: var(--text-color-secondary);
     border-radius: 3px;
 
     &:hover {
-      background: #555;
+      background: var(--text-color-secondary);
     }
   }
 }

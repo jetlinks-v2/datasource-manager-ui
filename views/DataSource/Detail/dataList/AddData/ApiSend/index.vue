@@ -67,7 +67,7 @@
 </template>
 
 <script setup lang="ts">
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import type { Rule } from 'ant-design-vue/es/form'
 import type { SelectValue } from 'ant-design-vue/lib/select'
 import RequestParams from './RequestParams/index.vue'
@@ -275,5 +275,6 @@ defineExpose({ validateAll })
   width: 100%;
   padding: 15px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 </style>

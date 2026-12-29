@@ -1,5 +1,5 @@
 import { testDataSource } from '@datasource-manager-ui/api/data/datasource'
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import i18n from '@jetlinks-web-core/locales'
 
 /**

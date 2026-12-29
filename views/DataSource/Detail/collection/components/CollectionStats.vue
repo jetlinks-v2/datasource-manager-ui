@@ -1,6 +1,10 @@
 <template>
   <div class="stats-container">
-    <a-spin :spinning="loading">
+    <a-skeleton v-if="loading" active :paragraph="{ rows: 6 }" />
+    <a-alert v-else-if="loadError" type="error" show-icon :message="$t('DataSource.workspace.loadFailed')">
+      <template #action><a-button @click="fetchStats">{{ $t('DataSource.list.retry') }}</a-button></template>
+    </a-alert>
+    <template v-else>
       <template v-if="stats">
         <!-- 基本信息 -->
         <div class="stats-section">
@@ -47,7 +51,7 @@
                 </a-tag>
               </template>
               <template v-else-if="column.key === 'expire'">
-                {{ record.expire ? `${record.expire}s` : '-' }}
+                {{ record.expire != null ? `${record.expire}s` : '-' }}
               </template>
               <template v-else-if="column.key === 'keys'">
                 <IndexKeysPreview :keys="record.keys" />
@@ -62,7 +66,7 @@
     >
       <j-empty :description="$t('DataSource.CollectionStats.100060-12')" />
       </div>
-    </a-spin>
+    </template>
   </div>
 </template>
 
@@ -100,7 +104,9 @@ const typeId = route.query.typeId as string
 const dataSourceId = route.params.id as string
 
 const stats = ref<CollectionStats | null>(null)
-const loading = ref(false)
+const loading = ref(true)
+const loadError = ref(false)
+let generation = 0
 const { t: $t } = useI18n()
 
 // 基本信息项配置
@@ -193,22 +199,27 @@ const formatBytes = (bytes: number): string => {
 const fetchStats = async () => {
   if (!props.currentCollection) return
 
+  const current = ++generation
+  loadError.value = false
   loading.value = true
   try {
     const resp = await queryDataSource(typeId, dataSourceId, 'CollectionStats', {
       collection: props.currentCollection
     })
 
-    if (resp.success && resp.result) {
+    if (current !== generation) return
+    if (!resp.success) throw new Error()
+    if (resp.result) {
       stats.value = resp.result
     } else {
       stats.value = null
     }
   } catch (error) {
-    console.error('查询集合统计信息失败:', error)
+    if (current !== generation) return
+    loadError.value = true
     stats.value = null
   } finally {
-    loading.value = false
+    if (current === generation) loading.value = false
   }
 }
 
@@ -220,6 +231,8 @@ defineExpose({
 watch(
   () => props.currentCollection,
   () => {
+    ++generation
+    loading.value = true
     stats.value = null
   }
 )
@@ -229,6 +242,7 @@ watch(
 .stats-container {
   height: 100%;
   overflow: auto;
+  overscroll-behavior: contain;
 
   .stats-section {
     margin-bottom: 24px;
@@ -238,7 +252,7 @@ watch(
       grid-template-columns: repeat(2, 1fr);
       gap: 16px 24px;
       padding: 16px;
-      background-color: #fafafa;
+      background-color: var(--bg-hover);
       border-radius: 8px;
 
       .info-item {
@@ -246,9 +260,9 @@ watch(
         align-items: center;
         justify-content: space-between;
         padding: 8px 12px;
-        background-color: #fff;
+        background-color: var(--bg);
         border-radius: 6px;
-        transition: all 0.2s ease;
+        transition: color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast);
 
         &:hover {
           box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);

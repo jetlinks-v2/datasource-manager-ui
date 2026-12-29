@@ -1,5 +1,6 @@
 <template>
   <a-modal
+    :maskClosable="false"
     open
     :title="preview ? $t('DataSource.CommandModal.100018-0') : $t('DataSource.CommandModal.100018-1')"
     centered
@@ -100,7 +101,7 @@ const handleCancel = () => emit('cancel')
     }
 
     .anticon {
-      color: #1890ff;
+      color: var(--shell-accent-sky-ink);
       font-size: 16px;
     }
   }
@@ -113,10 +114,10 @@ const handleCancel = () => emit('cancel')
     .meta-item {
       display: flex;
       font-size: 14px;
-      color: #8c8c8c;
+      color: var(--text-color-secondary);
 
       span {
-        color: #262626;
+        color: var(--text-color);
         margin-right: 8px;
         white-space: nowrap;
       }

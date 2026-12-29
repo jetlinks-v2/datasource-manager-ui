@@ -242,7 +242,7 @@ defineExpose({
   }
 
   .preview-icon {
-    color: #1890ff;
+    color: var(--shell-accent-sky-ink);
     cursor: pointer;
     font-size: 16px;
   }

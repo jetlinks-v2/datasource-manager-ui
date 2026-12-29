@@ -16,7 +16,7 @@
         <a-tooltip :title="$t('DataSource.Table.100013-3')">
           <a-button
             type="text"
-            @click="handelRefresh"
+            @click="loadInitialData(true)"
             size="small"
           >
             <AIcon :type="refreshLoading ? 'LoadingOutlined' : 'SyncOutlined'" />
@@ -26,48 +26,50 @@
     </ListHeader>
 
     <div class="table-list">
-      <a-spin :spinning="refreshLoading && listData.length === 0">
-        <a-list
-          v-if="filteredListData.length > 0"
-          size="small"
-          :data-source="filteredListData"
-          :split="false"
-        >
-          <template #renderItem="{ item }">
-            <a-list-item
-              class="table-item"
-              @click="handelClick(item)"
-              :class="selectedItem === item.name ? 'table-item-active' : ''"
-            >
-              <div class="table-item-content">
-                <a-space>
-                  <AIcon type="TableOutlined" />
-                  <j-ellipsis>{{ item.name }}</j-ellipsis>
-                </a-space>
-                <span
-                  v-if="showFieldCount"
-                  class="table-col"
-                >
-                  {{ $t('DataSource.TableSelector.100043-2', { count: item.columns?.length || 0 }) }}
-                </span>
-              </div>
-            </a-list-item>
-          </template>
-        </a-list>
-        <div
-          v-else
-          class="empty-table"
-        >
-          <j-empty />
-        </div>
-      </a-spin>
+      <a-skeleton v-if="initialLoading" active :title="false" :paragraph="{ rows: 8 }" />
+      <a-alert v-else-if="loadError" type="error" show-icon :message="$t('DataSource.workspace.loadFailed')">
+        <template #action><a-button @click="loadInitialData()">{{ $t('DataSource.list.retry') }}</a-button></template>
+      </a-alert>
+      <a-list
+        v-else-if="filteredListData.length > 0"
+        size="small"
+        :data-source="filteredListData"
+        :split="false"
+      >
+        <template #renderItem="{ item }">
+          <a-list-item
+            class="table-item"
+            @click="handelClick(item)"
+            :class="selectedItem === item.name ? 'table-item-active' : ''"
+          >
+            <div class="table-item-content">
+              <a-space>
+                <AIcon type="TableOutlined" />
+                <j-ellipsis>{{ item.name }}</j-ellipsis>
+              </a-space>
+              <span
+                v-if="showFieldCount"
+                class="table-col"
+              >
+                {{ $t('DataSource.TableSelector.100043-2', { count: item.columns?.length || 0 }) }}
+              </span>
+            </div>
+          </a-list-item>
+        </template>
+      </a-list>
+      <div
+        v-else
+        class="empty-table"
+      >
+        <j-empty />
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import ListHeader from '@datasource-manager-ui/views/DataSource/components/ListHeader.vue'
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import { queryDataSource, getDataSourceTables } from '@datasource-manager-ui/api/data/datasource'
 import { useI18n } from 'vue-i18n'
 
@@ -90,11 +92,13 @@ const props = withDefaults(defineProps<Props>(), {
 
 const { t: $t } = useI18n()
 
-const emit = defineEmits(['click', 'loaded'])
+const emit = defineEmits(['pending', 'click', 'loaded'])
 
 const route = useRoute()
 const typeId = route.query.typeId as string
 const dataSourceId = route.params.id as string
+const initialLoading = ref(true)
+const loadError = ref(false)
 const refreshLoading = ref(false)
 const searchQuery = ref('')
 const sourceData = ref<TableSchema[]>([])
@@ -128,68 +132,34 @@ const handelClick = (clickItem: TableSchema) => {
   })
 }
 
-const handelRefresh = async () => {
+const loadInitialData = async (refresh = false) => {
+  if (refreshLoading.value) return
   refreshLoading.value = true
+  loadError.value = false
+  initialLoading.value = !listData.value.length
+  emit('pending', initialLoading.value)
   try {
     const resp = await queryDataSource(typeId, dataSourceId, 'Refresh', {})
-    if (resp.success) {
-      const res = await getDataSourceTables(dataSourceId)
-      if (res.success) {
-        sourceData.value = res.result || []
-        listData.value = sourceData.value
-        if (listData.value.length > 0) {
-          handelClick(listData.value[0])
-        }
-        onlyMessage($t('DataSource.Table.100013-6'), 'success')
-      }
-    }
-  } catch (error) {
-    onlyMessage($t('DataSource.Table.100013-7'), 'error')
+    if (!resp.success) throw new Error()
+    const res = await getDataSourceTables(dataSourceId)
+    if (!res.success) throw new Error()
+    sourceData.value = res.result || []
+    listData.value = sourceData.value
+    emit('loaded', sourceData.value)
+    const first = listData.value.find(item => item.name === props.initialSelectedTable) ?? listData.value[0]
+    if (first) handelClick(first)
+    if (refresh) onlyMessage($t('DataSource.Table.100013-6'), 'success')
+  } catch {
+    loadError.value = !listData.value.length
+    if (!loadError.value) onlyMessage($t('DataSource.Table.100013-7'), 'error')
   } finally {
+    initialLoading.value = false
+    emit('pending', false)
     refreshLoading.value = false
   }
 }
 
-// 初始加载数据
-const loadInitialData = async () => {
-  if (sourceData.value.length > 0) return
-
-  refreshLoading.value = true
-  try {
-    const resp = await queryDataSource(typeId, dataSourceId, 'Refresh', {})
-    if (resp.success) {
-      const res = await getDataSourceTables(dataSourceId)
-      if (res.success) {
-        sourceData.value = res.result || []
-        listData.value = sourceData.value
-
-        emit('loaded', sourceData.value)
-
-        if (listData.value.length > 0) {
-          // 如果有初始选中的表名，则选中该表；否则选中第一个
-          if (props.initialSelectedTable) {
-            const targetTable = listData.value.find((item) => item.name === props.initialSelectedTable)
-            if (targetTable) {
-              handelClick(targetTable)
-            } else {
-              handelClick(listData.value[0])
-            }
-          } else {
-            handelClick(listData.value[0])
-          }
-        }
-      }
-    }
-  } catch (error) {
-    console.error('加载表结构失败:', error)
-  } finally {
-    refreshLoading.value = false
-  }
-}
-
-onMounted(() => {
-  loadInitialData()
-})
+onMounted(() => loadInitialData())
 </script>
 
 <style scoped lang="less">
@@ -206,6 +176,7 @@ onMounted(() => {
 .table-list {
   flex: 1;
   overflow: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   scrollbar-gutter: stable;
@@ -221,11 +192,11 @@ onMounted(() => {
   padding: 8px 12px;
   cursor: pointer;
   border-radius: 4px;
-  transition: all 0.3s;
+  transition: color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast);
   margin: 0 0 4px 0;
 
   &:hover {
-    background-color: #f5f5f5;
+    background-color: var(--bg-hover);
   }
 
   .table-item-content {
@@ -235,7 +206,7 @@ onMounted(() => {
     width: 100%;
 
     .table-col {
-      color: #999;
+      color: var(--text-color-secondary);
       font-size: 12px;
       white-space: nowrap;
       margin-left: 8px;
@@ -244,15 +215,15 @@ onMounted(() => {
 }
 
 .table-item-active {
-  background-color: #f0f9ff;
-  border-color: #d0ebff;
+  background-color: var(--shell-accent-sky-bg);
+  border-color: var(--shell-accent-sky-bg);
 
   .anticon {
-    color: #1890ff;
+    color: var(--shell-accent-sky-ink);
   }
 
   :deep(.j-ellipsis) {
-    color: #1890ff;
+    color: var(--shell-accent-sky-ink);
   }
 }
 

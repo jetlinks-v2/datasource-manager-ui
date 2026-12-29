@@ -1,5 +1,6 @@
 <template>
   <a-modal
+    :maskClosable="false"
     open
     :title="$t('DataSource.TypeAdd.100004-0')"
     @cancel="emit('close')"
@@ -121,16 +122,16 @@ const handleClickNext = () => {
     height: 94px;
     border-radius: 8px;
     border: 1px solid transparent;
-    transition: all 0.3s;
+    transition: color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast);
     overflow: hidden;
 
     &:hover:not(.is-disabled) {
-      border-color: var(--ant-primary-color-hover);
+      border-color: var(--shell-accent-sky-ink-hover);
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.09);
     }
 
     &.is-active {
-      border-color: var(--ant-primary-color);
+      border-color: var(--shell-accent-sky-ink);
     }
 
     &.is-disabled {
@@ -152,7 +153,7 @@ const handleClickNext = () => {
       height: 100%;
       font-size: 12px;
       background-color: rgba(0, 0, 0, 0.5);
-      color: #fefefe;
+      color: var(--bg);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -165,16 +166,16 @@ const handleClickNext = () => {
       width: 0;
       height: 0;
       border: 12px solid transparent;
-      border-bottom-color: var(--ant-primary-color);
-      border-right-color: var(--ant-primary-color);
+      border-bottom-color: var(--shell-accent-sky-ink);
+      border-right-color: var(--shell-accent-sky-ink);
       border-bottom-right-radius: 6px;
 
       .check-icon {
         position: absolute;
         right: -10px;
         bottom: -10px;
-        color: #fff;
-        font-size: 10px;
+        color: var(--shell-active-ink);
+        font-size: var(--fs-12);
         font-weight: bold;
       }
     }

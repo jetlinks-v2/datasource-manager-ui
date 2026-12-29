@@ -1,13 +1,14 @@
 <template>
   <div class="collection-container">
-    <CollectionList @click="handleClick" />
+    <CollectionList @pending="pending = $event" @click="handleClick" />
 
     <a-divider
       type="vertical"
       class="divider"
     />
 
-    <CollectionContent :current-collection="currentCollection" />
+    <a-skeleton v-if="pending" active :paragraph="{ rows: 8 }" />
+    <CollectionContent v-else :current-collection="currentCollection" />
   </div>
 </template>
 
@@ -15,6 +16,8 @@
 import { SourceDataInfo } from '../type'
 import CollectionList from './components/CollectionList.vue'
 import CollectionContent from './components/CollectionContent.vue'
+
+const pending = ref(true)
 
 defineOptions({ name: 'Collection' })
 

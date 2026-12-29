@@ -91,7 +91,7 @@
 <script setup>
 import { queryDataSource, getDataSourceTables } from '@datasource-manager-ui/api/data/datasource'
 import { useSqlKeywords } from '@datasource-manager-ui/hooks/useSqlKeywords'
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import { useI18n } from 'vue-i18n'
 
 const { t: $t } = useI18n()
@@ -239,7 +239,7 @@ const loadTablesData = async () => {
       handleRegistrationTips()
     }
   } catch (error) {
-    console.error('加载表结构失败:', error)
+    console.error(error)
   }
 }
 
@@ -288,7 +288,7 @@ onMounted(() => {
     display: flex;
     flex: 1;
     flex-direction: column;
-    border: 1px solid #ccc;
+    border: 1px solid var(--line-strong);
     box-sizing: border-box;
     border-radius: 4px;
   }
@@ -296,7 +296,7 @@ onMounted(() => {
   .result-container {
     width: 100%;
     height: 272px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--line-strong);
     border-top: none;
     .tip-container {
       display: flex;
@@ -309,9 +309,9 @@ onMounted(() => {
         justify-content: center;
         align-items: center;
         height: 100%;
-        color: #777777;
+        color: var(--text-color-secondary);
         span {
-          color: #1a1a1a;
+          color: var(--text-color);
         }
       }
     }
@@ -323,24 +323,24 @@ onMounted(() => {
   gap: 8px;
   padding: 8px 16px;
   margin-bottom: 16px;
-  border-bottom: 1px solid #ccc;
-  background-color: #fafafa;
+  border-bottom: 1px solid var(--line-strong);
+  background-color: var(--bg-hover);
 }
 :deep(.ant-tabs-nav) {
-  background-color: #fafafa;
+  background-color: var(--bg-hover);
   height: 40px;
   box-sizing: border-box;
   padding: 8px 16px;
   .ant-tabs-tab-active {
-    background-color: var(--ant-primary-color) !important;
+    background-color: var(--shell-accent-sky-ink) !important;
     .ant-tabs-tab-btn {
-      color: #fff !important;
+      color: var(--bg) !important;
     }
   }
   .ant-tabs-tab {
     margin-right: 8px;
     border-radius: 2px !important;
-    background-color: #fff;
+    background-color: var(--bg);
     padding: 0 8px !important;
   }
 }

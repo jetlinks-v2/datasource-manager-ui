@@ -14,7 +14,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import { randomString } from '@jetlinks-web/utils'
+import { randomString } from '@jetlinks-web-core/utils'
 import CommandTable from '../CommandTable.vue'
 import { defaultParamsColumns } from '../setting'
 import { cloneDeep } from 'lodash-es'

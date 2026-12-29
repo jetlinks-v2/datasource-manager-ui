@@ -15,7 +15,10 @@
           </template>
         </IndexList>
 
-        <EsFieldSelector
+        <a-alert v-if="fieldError" type="error" show-icon :message="$t('DataSource.workspace.loadFailed')">
+          <template #action><a-button @click="selectIndex({ index: selectedIndex })">{{ $t('DataSource.list.retry') }}</a-button></template>
+        </a-alert>
+        <EsFieldSelector v-else
           :fields="fieldsData"
           :loading="fieldLoading"
         />
@@ -24,7 +27,7 @@
       <!-- 条件过滤组件 -->
       <div
         v-if="resultColumns.length > 0"
-        :key="randomString(6)"
+        :key="selectedIndex"
       >
         <ProSearch
           :columns="resultColumns"
@@ -47,7 +50,6 @@
 
 <script setup lang="ts">
 import { message } from 'ant-design-vue'
-import { randomString } from '@jetlinks-web/utils'
 import { queryDataSource } from '@datasource-manager-ui/api/data/datasource'
 import { EsField } from './type'
 import IndexList from '@datasource-manager-ui/views/DataSource/Detail/esIndex/components/IndexList.vue'
@@ -75,25 +77,8 @@ const resultColumns = ref<any[]>([])
 const selectedFields = ref<string[]>([])
 const fieldsData = ref<EsField[]>([])
 
-// 获取索引字段数据
-const getIndexFieldsData = async (index: string) => {
-  fieldLoading.value = true
-  try {
-    const res = await queryDataSource(typeId, dataSourceId, 'QueryMetadata', { index })
-    if (res.status === 200 && res.result && res.result.length > 0) {
-      fieldsData.value = res.result[0].properties || []
-      selectedFields.value = fieldsData.value.map((field: EsField) => field.id) // 默认全选所有字段
-      updateResultColumns()
-      updateConfiguration()
-    }
-  } catch (error) {
-    console.error('获取索引字段失败', error)
-    fieldsData.value = []
-    selectedFields.value = []
-  } finally {
-    fieldLoading.value = false
-  }
-}
+const fieldError = ref(false)
+let fieldGeneration = 0
 
 const updateResultColumns = () => {
   resultColumns.value = fieldsData.value.map((field: EsField) => ({
@@ -122,15 +107,28 @@ const resultQueryParams = ref<any>({
 })
 
 // 选择索引
-const selectIndex = async (indexData: any) => {
-  selectedIndex.value = indexData.index
-  await getIndexFieldsData(indexData.index)
-
-  resultQueryParams.value = {
-    index: selectedIndex.value,
-    pageIndex: 0,
-    pageSize: 12,
-    terms: []
+const selectIndex = async ({ index }: { index: string }) => {
+  const current = ++fieldGeneration
+  selectedIndex.value = index
+  fieldLoading.value = true
+  fieldError.value = false
+  resultQueryParams.value = {}
+  resultColumns.value = []
+  selectedFields.value = []
+  fieldsData.value = []
+  try {
+    const res = await queryDataSource(typeId, dataSourceId, 'QueryMetadata', { index })
+    if (current !== fieldGeneration) return
+    if (!res.success || !res.result) throw new Error()
+    fieldsData.value = res.result[0]?.properties ?? []
+    selectedFields.value = fieldsData.value.map((field: EsField) => field.id)
+    updateResultColumns()
+    updateConfiguration()
+    resultQueryParams.value = { index, pageIndex: 0, pageSize: 12, terms: [] }
+  } catch {
+    if (current === fieldGeneration) fieldError.value = true
+  } finally {
+    if (current === fieldGeneration) fieldLoading.value = false
   }
 }
 
@@ -138,47 +136,8 @@ const handleSearch = (e: any) => {
   resultQueryParams.value.terms = e.terms || []
 }
 
-const handleRequest = (request: any) =>
-  new Promise((resolve) => {
-    if (request?.index) {
-      const params = {
-        index: request.index,
-        pageIndex: request.pageIndex,
-        pageSize: request.pageSize,
-        terms: request.terms || []
-      }
-
-      queryDataSource(typeId, dataSourceId, 'QueryPager', params)
-        .then((resp: any) => {
-          resolve({
-            code: resp.status,
-            status: resp.status,
-            success: resp.success,
-            result: {
-              data: resp.result.data || [],
-              pageSize: resp.result.pageSize || 0,
-              pageIndex: resp.result.pageIndex || 0,
-              total: resp.result.total || 0
-            }
-          })
-        })
-        .catch(() => {
-          resolve({ code: 'error', status: 500, success: false })
-        })
-    } else {
-      resolve({
-        code: 200,
-        status: 200,
-        success: true,
-        result: {
-          data: [],
-          pageSize: 0,
-          pageIndex: 0,
-          total: 0
-        }
-      })
-    }
-  })
+const handleRequest = (query: Record<string, unknown>) =>
+  queryDataSource(typeId, dataSourceId, 'QueryPager', query)
 
 const validateAll = async () => {
   if (!selectedIndex.value) {
@@ -203,7 +162,7 @@ onMounted(() => {
         })
       }
     } catch (error) {
-      console.error('初始化数据失败', error)
+      console.error(error)
     }
   })
 })

@@ -1,17 +1,10 @@
 <template>
-  <j-pro-table
+  <QueryPage
+    :key="currentCollection"
     :columns="dataColumns"
-    :params="queryParams"
     :request="handleRequest"
-    mode="TABLE"
     size="small"
-    style="padding: 0"
   >
-    <template #emptyText>
-      <div class="empty-table">
-        <j-empty :description="$t('DataSource.Detail.Collection.Table.NoData')" />
-      </div>
-    </template>
     <template #action="slotProps">
       <PreviewModal
         v-model:open="previewVisible[getRecordKey(slotProps)]"
@@ -26,10 +19,11 @@
         </a-button>
       </PreviewModal>
     </template>
-  </j-pro-table>
+  </QueryPage>
 </template>
 
 <script setup lang="ts">
+import QueryPage from '../../QueryPage.vue'
 import { queryDataSource } from '@datasource-manager-ui/api/data/datasource'
 import PreviewModal from './PreviewModal.vue'
 import { convertObjectId } from '../../utils'
@@ -48,10 +42,6 @@ const typeId = route.query.typeId as string
 const dataSourceId = route.params.id as string
 
 const dataColumns = ref<any[]>([])
-const queryParams = ref<any>({
-  pageIndex: 0,
-  pageSize: 12
-})
 const previewVisible = ref<Record<string, boolean>>({})
 
 const processData = (data: any[], allKeys: string[]) => {
@@ -74,67 +64,16 @@ const processData = (data: any[], allKeys: string[]) => {
   })
 }
 
-const handleRequest = (request: any) =>
-  new Promise((resolve) => {
-    if (props.currentCollection) {
-      const params = {
-        collection: props.currentCollection,
-        terms: [],
-        sorts: [],
-        pageIndex: request.pageIndex || 0,
-        pageSize: request.pageSize || 12,
-        paging: true
-      }
-
-      queryDataSource(typeId, dataSourceId, 'QueryPager', params)
-        .then((resp: any) => {
-          if (resp.success && resp.result) {
-            const rawData = resp.result.data || []
-            const allKeys = handleColumns(rawData)
-            const processedData = processData(rawData, allKeys)
-
-            resolve({
-              code: resp.status,
-              status: resp.status,
-              success: resp.success,
-              result: {
-                data: processedData,
-                pageSize: resp.result.pageSize || request.pageSize,
-                pageIndex: resp.result.pageIndex || request.pageIndex,
-                total: resp.result.total || 0
-              }
-            })
-          } else {
-            resolve({
-              code: 200,
-              status: 200,
-              success: true,
-              result: {
-                data: [],
-                pageSize: request.pageSize,
-                pageIndex: request.pageIndex,
-                total: 0
-              }
-            })
-          }
-        })
-        .catch(() => {
-          resolve({ code: 'error', status: 500, success: false })
-        })
-    } else {
-      resolve({
-        code: 200,
-        status: 200,
-        success: true,
-        result: {
-          data: [],
-          pageSize: 0,
-          pageIndex: 0,
-          total: 0
-        }
-      })
-    }
+const handleRequest = async (request: Record<string, unknown>, { signal }: { signal: AbortSignal }) => {
+  const response = await queryDataSource(typeId, dataSourceId, 'QueryPager', {
+    ...request, collection: props.currentCollection, terms: [], sorts: [], paging: true
   })
+  if (signal.aborted || !response.success || !response.result) return response
+  previewVisible.value = {}
+  const rows = response.result.data ?? []
+  const data = processData(rows, handleColumns(rows))
+  return { ...response, result: { ...response.result, data } }
+}
 
 const handleColumns = (arr: any[]): string[] => {
   if (arr.length === 0) {
@@ -172,7 +111,7 @@ const handleColumns = (arr: any[]): string[] => {
 }
 
 const getRecordKey = (record: any): string => {
-  return record._id || record.key || String(Math.random())
+  return String(record._id ?? record.key ?? record.index)
 }
 
 const handlePreview = (record: any) => {
@@ -180,41 +119,8 @@ const handlePreview = (record: any) => {
   previewVisible.value = { [key]: true }
 }
 
-watch(
-  () => props.currentCollection,
-  () => {
-    if (props.currentCollection) {
-      queryParams.value = {
-        collection: props.currentCollection,
-        pageIndex: 0,
-        pageSize: 12
-      }
-      previewVisible.value = {}
-    }
-  }
-)
+watch(() => props.currentCollection, () => {
+  dataColumns.value = []
+  previewVisible.value = {}
+})
 </script>
-
-<style scoped lang="less">
-:deep(.ant-table-wrapper) {
-  .ant-table-body {
-    &::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-  }
-}
-
-.empty-table {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: calc(100vh - 468px);
-}
-
-.empty-table-cell {
-  :deep(.ant-table-cell) {
-    border: none !important;
-  }
-}
-</style>

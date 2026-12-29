@@ -60,7 +60,7 @@
 </template>
 
 <script setup lang="ts">
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import TitleComponent from '@jetlinks-web-core/components/TitleComponent/index.vue'
 import { useI18n } from 'vue-i18n'
 
@@ -162,6 +162,7 @@ defineExpose({
   .stages-list {
     flex: 1;
     overflow-y: auto;
+    overscroll-behavior: contain;
     overflow-x: hidden;
     padding: 4px;
     min-height: 0;
@@ -173,26 +174,26 @@ defineExpose({
       align-items: center;
       padding: 6px 8px;
       margin-bottom: 8px;
-      background: #fafafa;
-      border: 1px solid #e8e8e8;
+      background: var(--bg-hover);
+      border: 1px solid var(--line);
       border-radius: 4px;
       cursor: move;
       user-select: none;
-      transition: all 0.2s;
+      transition: color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast);
 
       &:last-child {
         margin-bottom: 0;
       }
 
       &:hover:not(.dragging) {
-        background: #fff;
-        border-color: #40a9ff;
+        background: var(--bg);
+        border-color: var(--shell-accent-sky-ink-hover);
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
       }
 
       &.active {
-        background: #e6f7ff;
-        border-color: #1890ff;
+        background: var(--shell-accent-sky-bg);
+        border-color: var(--shell-accent-sky-ink);
       }
 
       &.dragging {
@@ -209,12 +210,12 @@ defineExpose({
         .drag-handle {
           flex-shrink: 0;
           cursor: move;
-          color: #8c8c8c;
+          color: var(--text-color-secondary);
           font-size: 12px;
           transition: color 0.2s;
 
           &:hover {
-            color: #1890ff;
+            color: var(--shell-accent-sky-ink);
           }
         }
 
@@ -225,16 +226,16 @@ defineExpose({
           justify-content: center;
           min-width: 16px;
           height: 16px;
-          background: #1890ff;
-          color: #fff;
+          background: var(--shell-accent-sky-ink);
+          color: var(--shell-active-ink);
           border-radius: 50%;
-          font-size: 10px;
+          font-size: var(--fs-12);
         }
 
         .stage-type {
           flex: 1;
           font-weight: 500;
-          color: #262626;
+          color: var(--text-color);
           font-size: 14px;
           overflow: hidden;
           text-overflow: ellipsis;

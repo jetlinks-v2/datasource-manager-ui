@@ -331,17 +331,17 @@ defineExpose({ validateAll })
 
 .monaco-editor-container {
   height: 260px;
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--line-strong);
   border-radius: 4px;
   overflow: hidden;
 
   &-error {
-    border-color: #ff4d4f;
+    border-color: var(--danger);
   }
 }
 
 .error-tip {
-  color: #ff4d4f;
+  color: var(--danger);
   font-size: 12px;
   margin-top: 4px;
 }

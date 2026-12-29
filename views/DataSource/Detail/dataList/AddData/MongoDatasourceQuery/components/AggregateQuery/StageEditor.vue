@@ -22,7 +22,7 @@
               <template #icon>
                 <AIcon
                   type="ReadOutlined"
-                  style="color: #1890ff"
+                  style="color: var(--shell-accent-sky-ink)"
                 />
               </template>
             </a-button>
@@ -106,7 +106,7 @@ const handleVariablesChange = (variables: string[]) => {
   height: 100%;
   display: flex;
   flex-direction: column;
-  border-left: 1px solid #eee;
+  border-left: 1px solid var(--line);
   padding-left: 12px;
   gap: 16px;
 

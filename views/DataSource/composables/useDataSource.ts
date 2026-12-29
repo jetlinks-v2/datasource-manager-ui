@@ -1,4 +1,4 @@
-import { randomString, onlyMessage } from '@jetlinks-web/utils'
+import { randomString, onlyMessage } from '@jetlinks-web-core/utils'
 import {
   addDataSource,
   updateDataSource,
@@ -18,10 +18,9 @@ export const useDataSource = (opts: {
   activeType: Ref<any>
   formType: Ref<string>
   isEditor: Ref<boolean>
-  requestFlag: Ref<boolean>
   emit: EmitFn
 }) => {
-  const { baseFormData, formData, activeType, formType, isEditor, requestFlag, emit } = opts
+  const { baseFormData, formData, activeType, formType, isEditor, emit } = opts
 
   // 统一生成新增数据源标识: data_source_<用户输入或随机串>
   const buildDataSourceId = (id?: string) => {
@@ -36,26 +35,19 @@ export const useDataSource = (opts: {
   const submitDataSource = async (params: any) => {
     const action = isEditor.value ? updateDataSource : addDataSource
 
-    try {
-      const res = await action(params)
-      if (res?.success) {
-        if (!isEditor.value) {
-          emit('success', {
-            id: res?.result?.id || params.id,
-            typeId: params.typeId
-          })
-        }
-        emit('close')
-        emit('update')
-        onlyMessage(
-          isEditor.value ? i18n.global.t('DataSource.Message.100096-0') : i18n.global.t('DataSource.Message.100096-1')
-        )
-      }
-    } finally {
-      Promise.resolve().then(() => {
-        requestFlag.value = false
+    const res = await action(params)
+    if (!res?.success) throw new Error('Data source save failed')
+    if (!isEditor.value) {
+      emit('success', {
+        id: res?.result?.id || params.id,
+        typeId: params.typeId
       })
     }
+    emit('close')
+    emit('update')
+    onlyMessage(
+      isEditor.value ? i18n.global.t('DataSource.Message.100096-0') : i18n.global.t('DataSource.Message.100096-1')
+    )
   }
 
   const universalDataAdd = async () => {

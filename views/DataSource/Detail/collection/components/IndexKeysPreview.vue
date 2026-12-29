@@ -78,13 +78,14 @@ const getIndexTypeColor = (value: string): string => {
   height: 24px;
 
   &:hover {
-    background-color: #f0f7ff;
+    background-color: var(--shell-accent-sky-bg);
   }
 }
 
 .index-keys-preview {
   max-height: 400px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   min-width: 200px;
 
   &::-webkit-scrollbar {
@@ -107,11 +108,11 @@ const getIndexTypeColor = (value: string): string => {
     padding: 6px 10px;
     border-radius: 4px;
     margin-bottom: 4px;
-    background-color: #fafafa;
-    transition: all 0.2s ease;
+    background-color: var(--bg-hover);
+    transition: color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast);
 
     &:hover {
-      background-color: #f0f7ff;
+      background-color: var(--shell-accent-sky-bg);
       box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
     }
 
@@ -130,7 +131,7 @@ const getIndexTypeColor = (value: string): string => {
       margin-right: 12px;
 
       .key-icon {
-        color: #1890ff;
+        color: var(--shell-accent-sky-ink);
         margin-right: 6px;
         font-size: 14px;
         flex-shrink: 0;

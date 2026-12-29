@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, provide, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import { useMenuStore } from '@jetlinks-web-core/store'
 import type { ConditionFilterLegacySearchPayload, ConditionFilterTerm } from '@jetlinks-web-core/components/ConditionFilter'
 import { deleteDataSource, disableDataSource, getDataSourceList } from '@datasource-manager-ui/api/data/datasource'
@@ -29,7 +29,10 @@ export function useDataSourceList(category: Ref<Partial<DataSourceCategory>>, up
   const filterModel = ref<ConditionFilterTerm[]>([])
   const searchTerms = ref<ConditionFilterLegacySearchPayload['terms']>([])
   const loadError = ref(false)
+  const loadedSuccessfully = ref(false)
   let requestId = 0
+  let lastPage: TableQuery = {}
+  let retryPage: TableQuery | undefined
   const queryParams = computed(() => ({
     sorts: [{ name: 'createTime', order: 'desc' }],
     terms: [
@@ -44,18 +47,19 @@ export function useDataSourceList(category: Ref<Partial<DataSourceCategory>>, up
   }
   const handleSearch = async (tableInfo: TableQuery) => {
     const current = ++requestId
+    const page = retryPage ?? tableInfo
+    retryPage = undefined
+    lastPage = { pageIndex: page.pageIndex ?? 0, pageSize: page.pageSize ?? 12 }
     loadError.value = false
-    if (!category.value.name) {
-      updateCount(0)
-      return { success: true, status: 200, result: { data: [], total: 0, pageIndex: 0, pageSize: tableInfo.pageSize || 12 } }
-    }
+    loadedSuccessfully.value = false
     try {
       const response = await getDataSourceList({
-        ...queryParams.value, pageIndex: tableInfo.pageIndex ?? 0, pageSize: tableInfo.pageSize ?? 12,
+        ...queryParams.value, ...lastPage,
       })
-      if (response.status !== 200) throw new Error('Unable to load data sources')
+      if (response.success === false || response.status !== 200) throw new Error('Unable to load data sources')
       const result = response.result as DataSourcePage
       if (current === requestId) updateCount(result.data.length)
+      if (current === requestId) loadedSuccessfully.value = true
       return { success: response.success, status: response.status, result }
     } catch (error) {
       if (current === requestId) loadError.value = true
@@ -88,6 +92,10 @@ export function useDataSourceList(category: Ref<Partial<DataSourceCategory>>, up
     showSourceAdd.value = true
   }
   const updateSourceList = () => tableRef.value?.reload()
+  const retrySourceList = () => {
+    retryPage = lastPage
+    updateSourceList()
+  }
   const handleDelete = async (id: string) => {
     const disabled = await disableDataSource(id)
     if (!disabled.success) return
@@ -116,11 +124,12 @@ export function useDataSourceList(category: Ref<Partial<DataSourceCategory>>, up
 
   watch(category, () => {
     ++requestId
+    loadedSuccessfully.value = false
     filterModel.value = []
     searchTerms.value = []
   })
   provide('CLICK_ITEM', category)
   onBeforeUnmount(() => { ++requestId; sourceDetailStore.clearCache() })
 
-  return { tableRef, dialogTipsRef, showTypeAdd, showSourceAdd, editData, activeKey, filterModel, searchTerms, loadError, queryParams, onSearch, handleSearch, handleAdd, handleClickNext, handleClose, handleShowTypeAdd, handleDetail, getActions, updateSourceList, handleCreateSuccess }
+  return { tableRef, dialogTipsRef, showTypeAdd, showSourceAdd, editData, activeKey, filterModel, searchTerms, loadError, loadedSuccessfully, queryParams, onSearch, handleSearch, handleAdd, handleClickNext, handleClose, handleShowTypeAdd, handleDetail, getActions, updateSourceList, retrySourceList, handleCreateSuccess }
 }

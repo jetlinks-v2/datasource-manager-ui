@@ -66,7 +66,7 @@
 import RequestParams from './RequestParams/index.vue'
 import CheckTest from '../components/CheckTest/index.vue'
 import ResponseResult from './ResponseResult/index.vue'
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import { Rule } from 'ant-design-vue/es/form'
 import { SelectValue } from 'ant-design-vue/lib/select'
 import { convertParamsToObject, transformArray, validateDynamicParams, validateUrlChars } from '../components/utils'
@@ -279,5 +279,6 @@ defineExpose({
   width: 100%;
   padding: 15px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 </style>

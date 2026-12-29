@@ -24,7 +24,7 @@
 </template>
 
 <script setup lang="ts">
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import dayjs from 'dayjs'
 import JsonEditor from '../../components/JsonEditor.vue'
 import { useI18n } from 'vue-i18n'
@@ -123,9 +123,9 @@ defineExpose({
 
   .response-content {
     flex: 1;
-    border: 1px solid #d9d9d9;
+    border: 1px solid var(--line-strong);
     overflow: hidden;
-    background: #fff;
+    background: var(--bg);
   }
 
   .response-meta {

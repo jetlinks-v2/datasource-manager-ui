@@ -153,7 +153,7 @@
       >
         <a-input
           v-model:value="formData.OAuth2.scope"
-          placeholder="请输入scope"
+          :placeholder="$t('DataSource.workspace.scope')"
         />
       </a-form-item>
       <a-form-item :label="$t('DataSource.FormUniversal.100007-20')">
@@ -248,7 +248,7 @@ const validate = () => {
         const isParamsValid = paramsTableRef.value?.validate() ?? true
 
         if (!isHeadersValid || !isParamsValid) {
-          reject(new Error('请完善参数信息'))
+          reject(new Error($t('DataSource.workspace.complete')))
           return
         }
 

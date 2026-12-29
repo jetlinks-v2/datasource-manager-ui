@@ -77,11 +77,11 @@ const handleDebug = () => emit('debug', props.data)
 .card {
   margin: 8px;
   padding: 20px;
-  background: #fff;
+  background: var(--bg);
   border-radius: 8px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast);
   width: 100%;
 
   &:hover {
@@ -98,7 +98,7 @@ const handleDebug = () => emit('debug', props.data)
 
     .anticon {
       font-size: 16px;
-      color: #1890ff;
+      color: var(--shell-accent-sky-ink);
     }
 
     .title {
@@ -109,15 +109,15 @@ const handleDebug = () => emit('debug', props.data)
 
     .action-btn {
       flex-shrink: 0;
-      color: #8c8c8c;
+      color: var(--text-color-secondary);
       border: none;
       padding: 4px 8px;
       height: auto;
-      transition: all 0.2s;
+      transition: color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast);
 
       &:hover {
-        color: #1890ff;
-        background-color: rgba(24, 144, 255, 0.1);
+        color: var(--shell-accent-sky-ink);
+        background-color: var(--shell-accent-sky-bg);
       }
 
       .anticon {
@@ -131,8 +131,8 @@ const handleDebug = () => emit('debug', props.data)
     align-items: center;
     gap: 8px;
     padding-bottom: 12px;
-    border-bottom: 1px solid #f0f0f0;
-    color: #8c8c8c;
+    border-bottom: 1px solid var(--line);
+    color: var(--text-color-secondary);
 
     .badge {
       white-space: nowrap;
@@ -144,10 +144,10 @@ const handleDebug = () => emit('debug', props.data)
 
     p {
       margin: 8px 0;
-      color: #8c8c8c;
+      color: var(--text-color-secondary);
 
       span {
-        color: #262626;
+        color: var(--text-color);
         margin-right: 4px;
         white-space: nowrap;
       }

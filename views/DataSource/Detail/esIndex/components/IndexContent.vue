@@ -44,8 +44,12 @@
         key="fields"
         :tab="$t('DataSource.EsIndexContent.100057-0')"
       >
+        <a-skeleton v-if="fieldsLoading" active :paragraph="{ rows: 7 }" />
+        <a-alert v-else-if="fieldsError" type="error" show-icon :message="$t('DataSource.workspace.loadFailed')">
+          <template #action><a-button @click="loadIndexMetadata">{{ $t('DataSource.list.retry') }}</a-button></template>
+        </a-alert>
         <j-pro-table
-          v-if="fieldData.length > 0"
+          v-else-if="fieldData.length > 0"
           :columns="fieldColumns"
           :dataSource="fieldData"
           :noPagination="true"
@@ -67,21 +71,15 @@
         key="data"
         :tab="$t('DataSource.EsIndexContent.100057-1')"
       >
-        <j-pro-table
+        <QueryPage
+          v-if="activeKey === 'data' && selectedItem.index"
+          :key="selectedItem.index"
           :columns="dataColumns"
-          :params="dataQueryParams"
           :request="handleRequest"
-          mode="TABLE"
           size="small"
           class="custom-table"
           style="padding: 0 0 24px 24px"
-        >
-          <template #emptyText>
-            <div class="empty-table">
-              <j-empty :description="$t('DataSource.List.100002-0')" />
-            </div>
-          </template>
-        </j-pro-table>
+        />
       </a-tab-pane>
     </a-tabs>
     <div
@@ -94,6 +92,7 @@
 </template>
 
 <script setup lang="ts">
+import QueryPage from '../../QueryPage.vue'
 import { queryDataSource } from '@datasource-manager-ui/api/data/datasource'
 import DescriptionItemList, { type DescriptionItem } from '../../info/components/DescriptionItemList.vue'
 import { useI18n } from 'vue-i18n'
@@ -113,19 +112,15 @@ const dataSourceId = route.params.id as string
 const activeKey = ref('basic')
 const fieldData = ref<any[]>([])
 const dataColumns = ref<any[]>([])
-const dataQueryParams = ref<any>({
-  pageIndex: 0,
-  pageSize: 12
-})
 
 // 获取健康状态对应的颜色
 const getHealthColor = (health: string) => {
   const colorMap: Record<string, string> = {
-    green: '#52c41a',
-    yellow: '#faad14',
-    red: '#ff4d4f'
+    green: 'var(--success)',
+    yellow: 'var(--warning)',
+    red: 'var(--danger)'
   }
-  return colorMap[health?.toLowerCase()] || '#d9d9d9'
+  return colorMap[health?.toLowerCase()] || 'var(--line-strong)'
 }
 
 // 基本信息项配置
@@ -202,12 +197,19 @@ const fieldColumns = computed(() => [
 ])
 
 // 加载索引元数据（字段信息）
+const fieldsLoading = ref(false)
+const fieldsError = ref(false)
+let metadataGeneration = 0
 const loadIndexMetadata = async () => {
   if (!props.selectedItem?.index) return
-
+  const current = ++metadataGeneration
+  fieldsLoading.value = true
+  fieldsError.value = false
   try {
     const res = await queryDataSource(typeId, dataSourceId, 'QueryMetadata', { index: props.selectedItem.index })
 
+    if (current !== metadataGeneration) return
+    if (!res.success) throw new Error()
     if (res.status === 200 && res.result && res.result.length > 0) {
       const properties = res.result[0].properties || []
       properties.forEach((item: any, index: number) => {
@@ -218,58 +220,23 @@ const loadIndexMetadata = async () => {
       fieldData.value = []
     }
   } catch (error) {
-    console.error('加载索引元数据失败:', error)
-    fieldData.value = []
+    if (current === metadataGeneration) fieldsError.value = true
+  } finally {
+    if (current === metadataGeneration) fieldsLoading.value = false
   }
 }
 
 // 处理数据列表请求
-const handleRequest = (request: any) =>
-  new Promise((resolve) => {
-    if (props.selectedItem?.index) {
-      const params = {
-        index: props.selectedItem.index,
-        pageIndex: request.pageIndex,
-        pageSize: request.pageSize,
-        terms: []
-      }
-
-      queryDataSource(typeId, dataSourceId, 'QueryPager', params)
-        .then((resp: any) => {
-          if (resp.result?.data && resp.result.data.length > 0) {
-            handleColumns(resp.result.data)
-          }
-          resolve({
-            code: resp.status,
-            status: resp.status,
-            success: resp.success,
-            result: {
-              data: resp.result.data || [],
-              pageSize: resp.result.pageSize || 0,
-              pageIndex: resp.result.pageIndex || 0,
-              total: resp.result.total || 0
-            }
-          })
-        })
-        .catch(() => {
-          resolve({ code: 'error', status: 500, success: false })
-        })
-    } else {
-      resolve({
-        code: 200,
-        status: 200,
-        success: true,
-        result: {
-          data: [],
-          pageSize: 0,
-          pageIndex: 0,
-          total: 0
-        }
-      })
-    }
+const handleRequest = async (request: Record<string, unknown>, { signal }: { signal: AbortSignal }) => {
+  const response = await queryDataSource(typeId, dataSourceId, 'QueryPager', {
+    ...request, index: props.selectedItem?.index, terms: []
   })
+  if (signal.aborted || !response.success || !response.result) return response
+  const rows = response.result.data ?? []
+  handleColumns(rows)
+  return response
+}
 
-// 处理数据列的动态生成
 const handleColumns = (arr: any) => {
   if (arr && arr.length > 0) {
     const obj = arr[0]
@@ -289,13 +256,6 @@ const handleColumns = (arr: any) => {
 const handleTabChange = (key: any) => {
   if (key === 'fields') {
     loadIndexMetadata()
-  } else if (key === 'data') {
-    dataQueryParams.value = {
-      index: props.selectedItem.index,
-      pageIndex: 0,
-      pageSize: 12,
-      terms: []
-    }
   }
 }
 
@@ -303,6 +263,7 @@ const handleTabChange = (key: any) => {
 watch(
   () => props.selectedItem,
   () => {
+    ++metadataGeneration
     activeKey.value = 'basic'
     fieldData.value = []
     dataColumns.value = []
@@ -334,15 +295,9 @@ watch(
   height: calc(100vh - 360px);
 }
 
-.empty-table {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: calc(100vh - 460px);
-}
 
 :deep(.ant-descriptions-item-label) {
-  background-color: #fafafa;
+  background-color: var(--bg-hover);
   font-weight: 500;
 }
 

@@ -31,7 +31,7 @@
 
 <script setup lang="ts">
 import CommandTable from './CommandTable.vue'
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import { cloneDeep, isArray } from 'lodash-es'
 import { useI18n } from 'vue-i18n'
 
@@ -132,10 +132,10 @@ defineExpose({
 })
 </script>
 
-<style scoped>
+<style scoped lang="less">
 .command-config-container {
   padding: 16px;
-  background-color: #f5f7fa;
+  background-color: var(--bg-hover);
   border-radius: 4px;
   display: flex;
   flex-direction: column;
@@ -143,7 +143,7 @@ defineExpose({
 }
 
 .config-section {
-  background-color: white;
+  background-color: var(--bg);
   border-radius: 4px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   padding: 16px;

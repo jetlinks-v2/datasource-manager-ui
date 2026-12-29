@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import test from 'node:test'
 import { buildSync, transformSync } from 'esbuild'
 import * as Vue from 'vue'
+import { parse, compileScript } from 'vue/compiler-sfc'
 
 const require = createRequire(import.meta.url)
 const root = resolve(import.meta.dirname, '../views/DataSource')
@@ -12,7 +13,7 @@ const ok = result => ({ success: true, status: 200, result })
 // 单独装载真实树过滤函数，避免 Node 测试加载工具包入口中的浏览器加密依赖。
 const treeUtility = { exports: {} }
 const treeUtilityCode = buildSync({
-  stdin: { contents: "export { filterTreeNodes } from '@jetlinks-web/utils/src/util.ts'", resolveDir: import.meta.dirname },
+  stdin: { contents: "export { filterTreeNodes } from '../../../jetlinks-web-core/src/utils/shared/util.ts'", resolveDir: import.meta.dirname },
   bundle: true, format: 'cjs', platform: 'node', external: ['ant-design-vue'], write: false, logLevel: 'silent',
 }).outputFiles[0].text
 new Function('require', 'module', 'exports', 'localStorage', treeUtilityCode)(
@@ -34,7 +35,7 @@ function session(file, api = {}) {
     vue: { ...Vue, onMounted: fn => lifecycle.mounted.push(fn), onBeforeUnmount: fn => lifecycle.unmounted.push(fn), provide: (key, value) => provided.set(key, value) },
     'vue-i18n': { useI18n: () => ({ t: translate }) },
     'ant-design-vue': { Modal: { confirm: options => calls.confirmations.push(options) } },
-    '@jetlinks-web/utils': { filterTreeNodes: treeUtility.exports.filterTreeNodes, onlyMessage: (...args) => calls.messages.push(args) },
+    '@jetlinks-web-core/utils': { filterTreeNodes: treeUtility.exports.filterTreeNodes, onlyMessage: (...args) => calls.messages.push(args) },
     '@jetlinks-web-core/store': { useMenuStore: () => ({ jumpPage: (...args) => calls.navigation.push(args) }) },
     '@datasource-manager-ui/api/data': api,
     '@datasource-manager-ui/api/data/datasource': api,
@@ -178,20 +179,31 @@ test('列表组合条件与分类范围保持原协议，分页只使用表格�
   s.stop()
 })
 
-test('未选分类返回空分页；列表请求失败退出加载并允许重试', async () => {
+test('分类就绪前不展示空态；列表请求失败退出加载并允许重试', async () => {
   let fail = true
   const counts = []
-  const s = session('useDataSourceList.ts', { getDataSourceList: async () => { if (fail) throw new Error('offline'); return ok({ data: [], total: 0, pageIndex: 0, pageSize: 12 }) } })
+  const attempts = []
+  const s = session('useDataSourceList.ts', { getDataSourceList: async query => {
+    attempts.push(query)
+    if (fail) throw new Error('offline')
+    return ok({ data: [], total: 0, pageIndex: query.pageIndex, pageSize: query.pageSize })
+  } })
   const category = Vue.ref({})
   const page = s.run(() => s.useDataSourceList(category, count => counts.push(count)))
-  assert.equal((await page.handleSearch({})).result.total, 0)
+  assert.equal(page.loadedSuccessfully.value, false)
   category.value = { id: 'a', name: '业务库' }
   await Vue.nextTick()
-  await assert.rejects(page.handleSearch({}), /offline/)
+  await assert.rejects(page.handleSearch({ pageIndex: 2, pageSize: 48 }), /offline/)
   assert.equal(page.loadError.value, true)
+  assert.equal(page.loadedSuccessfully.value, false)
   fail = false
-  await page.handleSearch({})
+  let retry
+  page.tableRef.value = { reload: () => { retry = page.handleSearch({ pageIndex: 0, pageSize: 12 }) } }
+  page.retrySourceList()
+  await retry
+  assert.deepEqual(attempts[1], attempts[0])
   assert.equal(page.loadError.value, false)
+  assert.equal(page.loadedSuccessfully.value, true)
   s.stop()
 })
 
@@ -251,4 +263,44 @@ test('新增、返回类型选择、取消与缓存释放保持原流程', async
   assert.equal(s.provided.get('CLICK_ITEM'), category)
   s.stop()
   assert.equal(s.calls.cleared, 1)
+})
+
+test('详情翻页失败不显示空态，重试保留页码和条数，旧响应不覆盖新状态', async () => {
+  const filename = resolve(root, 'Detail/QueryPage.vue')
+  const { descriptor } = parse(readFileSync(filename, 'utf8'), { filename })
+  const code = compileScript(descriptor, { id: 'query-page' }).content
+  const module = { exports: {} }
+  new Function('require', 'module', transformSync(code, { loader: 'ts', format: 'cjs' }).code)(require, module)
+  const requests = []
+  const first = deferred()
+  const page = module.exports.default.setup({
+    request(query) {
+      requests.push(query)
+      if (requests.length === 1) return first.promise
+      if (requests.length === 2) return Promise.resolve({ success: false })
+      return Promise.resolve(ok({ data: [], total: 0 }))
+    },
+  }, { expose() {} })
+
+  const old = new AbortController()
+  const pending = page.loadPage({ pageIndex: 0, pageSize: 12 }, old)
+  old.abort()
+  const current = new AbortController()
+  const query = { pageIndex: 3, pageSize: 24, collection: 'metrics' }
+  await assert.rejects(page.loadPage(query, current))
+  page.loadError.value = true
+  first.resolve(ok({ data: [{ id: 1 }] }))
+  await pending
+  assert.equal(page.loadedSuccessfully.value, false)
+
+  let retried
+  page.tableRef.value = {
+    reload() { retried = page.loadPage({ ...query, pageIndex: 0, pageSize: 12 }, current) },
+  }
+  page.retry()
+  const response = await retried
+  assert.deepEqual(requests[2], query)
+  assert.equal(response.result.pageIndex, 3)
+  assert.equal(page.loadedSuccessfully.value, true)
+  assert.equal(page.loadError.value, false)
 })

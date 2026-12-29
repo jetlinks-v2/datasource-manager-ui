@@ -35,10 +35,10 @@
     <!-- <a-form-item name="sslIgnore">
       <label>
         <a-space>
-          <span>是否忽略SSL认证</span>
+          <span>{{ $t('DataSource.workspace.ignoreSsl') }}</span>
           <a-tooltip>
             <template #title>
-              <span>浏览器环境通常无法忽略证书校验，该选项更适用于Node/Electron。</span>
+              <span>{{ $t('DataSource.workspace.sslHint') }}</span>
             </template>
             <AIcon type="QuestionCircleFilled" />
           </a-tooltip>
@@ -132,7 +132,7 @@ defineExpose({ validate })
 <style lang="less" scoped>
 .form-item-tip {
   font-size: 12px;
-  color: #999;
+  color: var(--text-color-secondary);
   margin-top: 4px;
   line-height: 1.4;
 }

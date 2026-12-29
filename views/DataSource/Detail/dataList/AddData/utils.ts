@@ -1,5 +1,6 @@
+import i18n from '@jetlinks-web-core/locales'
 import { isArray, isObject } from 'lodash-es'
-import { randomString } from '@jetlinks-web/utils'
+import { randomString } from '@jetlinks-web-core/utils'
 
 /**
  * 获取值的类型
@@ -107,10 +108,10 @@ export const convertToTableTreeData = (data: Object | Array<any>): any => {
 export function metadataConvertToTableTree(data: any, typeKey = 'valueType') {
   const defaultValueType = {
     properties: [],
-    name: '对象类型',
+    name: i18n.global.t('DataSource.workspace.object'),
     id: 'object',
     type: 'object',
-    i18nName: '对象类型'
+    i18nName: i18n.global.t('DataSource.workspace.object')
   }
 
   return data.map((node: any) => {

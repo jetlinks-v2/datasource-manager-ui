@@ -40,10 +40,8 @@
               >
                 {{ keyType.toUpperCase() }}
               </a-tag>
-              <a-spin
-                v-else
-                size="small"
-              />
+              <a-skeleton-input v-else-if="loading" active size="small" />
+              <span v-else>—</span>
             </a-space>
           </a-col>
           <a-col :span="12">
@@ -75,14 +73,14 @@
           v-if="loading"
           class="loading-container"
         >
-          <a-spin
-            size="large"
-            :tip="$t('DataSource.RedisKeyDetail.100058-4')"
-          />
+          <a-skeleton active :paragraph="{ rows: 6 }" />
         </div>
 
         <!-- 数据展示 -->
-        <template v-else-if="keyData">
+        <a-alert v-else-if="loadError" type="error" show-icon :message="$t('DataSource.workspace.loadFailed')">
+          <template #action><a-button @click="loadKeyDetail">{{ $t('DataSource.list.retry') }}</a-button></template>
+        </a-alert>
+        <template v-else-if="keyData != null">
           <component
             :is="currentTypeComponent"
             :data="keyData"
@@ -115,7 +113,7 @@
 
 <script setup lang="ts">
 import { queryDataSource } from '@datasource-manager-ui/api/data/datasource'
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import { Modal } from 'ant-design-vue'
 import { formatExpiration } from '../../utils'
 import StringType from './dataTypes/StringType.vue'
@@ -145,6 +143,7 @@ const emit = defineEmits<{
 }>()
 
 const loading = ref(false)
+const loadError = ref(false)
 const deleteLoading = ref(false)
 const keyType = ref('')
 const expiration = ref('')
@@ -190,11 +189,12 @@ const fetchKeyType = async () => {
     const res = await queryDataSource(props.typeId, props.datasourceId, 'DataType', {
       key: props.selectedKey?.name
     })
+    if (!res.success) throw new Error()
     if (res.status === 200) {
       keyType.value = res.result?.toLowerCase() || ''
     }
   } catch (error) {
-    console.error('查询键类型失败:', error)
+    loadError.value = true
     keyType.value = ''
   }
 }
@@ -205,11 +205,12 @@ const fetchExpiration = async () => {
     const res = await queryDataSource(props.typeId, props.datasourceId, 'ExpirationTime', {
       key: props.selectedKey?.name
     })
+    if (!res.success) throw new Error()
     if (res.status === 200) {
       expiration.value = res.result
     }
   } catch (error) {
-    console.error('查询过期时间失败:', error)
+    loadError.value = true
     expiration.value = '-1'
   }
 }
@@ -222,11 +223,12 @@ const fetchKeyData = async () => {
     const res = await queryDataSource(props.typeId, props.datasourceId, 'GeneralQuery', {
       key: props.selectedKey?.name
     })
+    if (!res.success) throw new Error()
     if (res.status === 200) {
       keyData.value = res.result
     }
   } catch (error) {
-    console.error('查询键数据失败:', error)
+    loadError.value = true
     keyData.value = null
   }
 }
@@ -237,6 +239,7 @@ const loadKeyDetail = async () => {
 
   // 重置状态
   loading.value = true
+  loadError.value = false
   keyType.value = ''
   expiration.value = ''
   keyData.value = null
@@ -269,7 +272,7 @@ const handleDelete = () => {
         const res = await queryDataSource(props.typeId, props.datasourceId, 'DelKey', {
           key: props.selectedKey?.name
         })
-        if (res.status === 200) {
+        if (res.success && res.status === 200) {
           onlyMessage($t('DataSource.List.100002-4'), 'success')
           emit('deleted')
           emit('refresh')
@@ -277,7 +280,7 @@ const handleDelete = () => {
           onlyMessage($t('DataSource.List.100002-5'), 'error')
         }
       } catch (error) {
-        console.error('删除键失败:', error)
+        console.error(error)
         onlyMessage($t('DataSource.List.100002-5'), 'error')
       } finally {
         deleteLoading.value = false
@@ -311,7 +314,7 @@ watch(
   justify-content: space-between;
   align-items: center;
   padding: 0 0 14px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--line);
   margin-bottom: 20px;
 
   .header-title {
@@ -322,7 +325,7 @@ watch(
     min-width: 0;
 
     .title-icon {
-      color: #1890ff;
+      color: var(--shell-accent-sky-ink);
       flex-shrink: 0;
     }
   }
@@ -330,10 +333,10 @@ watch(
 
 .info-section {
   padding: 14px;
-  background: linear-gradient(135deg, #fafafa 0%, #f5f5f5 100%);
+  background: linear-gradient(135deg, var(--bg-hover) 0%, var(--bg-hover) 100%);
   border-radius: 4px;
   margin-bottom: 20px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--line);
 
   .info-item {
     display: flex;

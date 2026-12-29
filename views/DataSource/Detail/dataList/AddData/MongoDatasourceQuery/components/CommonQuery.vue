@@ -26,8 +26,12 @@
               />
             </div>
 
+            <a-skeleton v-if="initLoading" active :paragraph="{ rows: 4 }" />
+            <a-alert v-else-if="fieldError" type="error" show-icon :message="$t('DataSource.workspace.loadFailed')">
+              <template #action><a-button @click="loadFields(selectedCollection)">{{ $t('DataSource.list.retry') }}</a-button></template>
+            </a-alert>
             <a-form
-              v-if="filterFields.length > 0"
+              v-else-if="filterFields.length > 0"
               layout="vertical"
             >
               <DataInputsItem
@@ -58,7 +62,8 @@
 </template>
 
 <script setup lang="ts">
-import { onlyMessage } from '@jetlinks-web/utils'
+import { cloneDeep } from 'lodash-es'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import { queryDataSource } from '@datasource-manager-ui/api/data/datasource'
 import { moduleRegistry } from '@jetlinks-web-core/utils/module-registry'
 import { convertObjectId } from '@datasource-manager-ui/views/DataSource/Detail/utils'
@@ -108,6 +113,8 @@ const resultColumns = ref<any[]>([])
 const resultQueryParams = ref<any>({ pageIndex: 0, pageSize: 12 })
 const queryKey = ref(0)
 const initLoading = ref(false)
+const fieldError = ref(false)
+let fieldGeneration = 0
 
 const termsItem = computed(() => ({
   id: 'terms',
@@ -120,8 +127,15 @@ const handleCollectionsLoaded = (collections: CollectionSchema[]) => {
   allCollectionsData.value = collections
 }
 
+const setQueryParams = () => {
+  if (!selectedCollection.value || initLoading.value || fieldError.value) return
+  const terms = filterFormData.value.terms?.filter((term: any) => term.column && term.termType) ?? []
+  resultQueryParams.value = { collection: selectedCollection.value, terms: cloneDeep(terms) }
+  queryKey.value++
+}
+
 const handleQuery = () => {
-  queryKey.value = Date.now()
+  setQueryParams()
   nextTick(() => {
     const modalBody = document.querySelector('.ant-modal-body')
     if (modalBody) {
@@ -132,19 +146,28 @@ const handleQuery = () => {
 
 const selectCollection = async (data: { clickItem: CollectionSchema; sourceData: CollectionSchema[] }) => {
   const { clickItem } = data
-  selectedCollection.value = clickItem.name
+  return loadFields(clickItem.name)
+}
+
+const loadFields = async (name: string) => {
+  const current = ++fieldGeneration
+  selectedCollection.value = name
+  resultQueryParams.value = {}
+  fieldError.value = false
 
   // 加载集合数据以获取字段信息
   initLoading.value = true
   try {
     const resp = await queryDataSource(typeId, datasourceId, 'QueryPager', {
-      collection: clickItem.name,
+      collection: name,
       pageIndex: 0,
       pageSize: 12,
       paging: true
     })
 
-    if (resp.success && resp.result && resp.result.data && resp.result.data.length > 0) {
+    if (current !== fieldGeneration) return
+    if (!resp.success || !resp.result) throw new Error()
+    if (resp.result.data?.length) {
       // 从第一条数据中提取字段
       const firstRecord = resp.result.data[0]
       const fields = Object.keys(firstRecord).map((key) => {
@@ -183,36 +206,20 @@ const selectCollection = async (data: { clickItem: CollectionSchema; sourceData:
 
       // 检查是否需要回显过滤条件
       const savedTerms = props.data?.others?.terms || []
-      if (savedTerms.length > 0 && props.data?.collection === clickItem.name) {
-        // 等待字段渲染完成后设置过滤条件
-        nextTick(() => {
-          filterFormData.value = { terms: [...savedTerms] }
-        })
-      } else {
-        filterFormData.value = { terms: [] }
-      }
+      filterFormData.value = { terms: props.data?.collection === name ? cloneDeep(savedTerms) : [] }
     } else {
       filterFields.value = []
       resultColumns.value = []
       filterFormData.value = { terms: [] }
     }
-  } catch (error) {
-    console.error('加载集合数据失败:', error)
-    filterFields.value = []
-    resultColumns.value = []
-    filterFormData.value = { terms: [] }
+  } catch {
+    if (current === fieldGeneration) fieldError.value = true
   } finally {
-    initLoading.value = false
+    if (current === fieldGeneration) {
+      initLoading.value = false
+      setQueryParams()
+    }
   }
-
-  resultQueryParams.value = {
-    collection: selectedCollection.value,
-    pageIndex: 0,
-    pageSize: 12
-  }
-
-  // 选择集合后自动查询一次
-  queryKey.value = Date.now()
 }
 
 const processData = (data: any[]) => {
@@ -228,51 +235,11 @@ const processData = (data: any[]) => {
   })
 }
 
-const handleRequest = (request: any) =>
-  new Promise((resolve) => {
-    if (request?.collection) {
-      const params = {
-        collection: request.collection,
-        terms: filterFormData.value.terms?.filter((t: any) => t.column && t.termType) || [],
-        pageIndex: request.pageIndex || 0,
-        pageSize: request.pageSize || 12,
-        paging: true
-      }
-
-      queryDataSource(typeId, datasourceId, 'QueryPager', params)
-        .then((resp: any) => {
-          const rawData = resp.result?.data || []
-          const processedData = processData(rawData)
-
-          resolve({
-            code: resp.status,
-            status: resp.status,
-            success: resp.success,
-            result: {
-              data: processedData,
-              pageSize: resp.result?.pageSize || request.pageSize,
-              pageIndex: resp.result?.pageIndex || request.pageIndex,
-              total: resp.result?.total || 0
-            }
-          })
-        })
-        .catch(() => {
-          resolve({ code: 'error', status: 500, success: false })
-        })
-    } else {
-      resolve({
-        code: 200,
-        status: 200,
-        success: true,
-        result: {
-          data: [],
-          pageSize: 0,
-          pageIndex: 0,
-          total: 0
-        }
-      })
-    }
-  })
+const handleRequest = async (query: Record<string, unknown>) => {
+  const response = await queryDataSource(typeId, datasourceId, 'QueryPager', { ...query, paging: true })
+  if (!response.success || !response.result) return response
+  return { ...response, result: { ...response.result, data: processData(response.result.data ?? []) } }
+}
 
 const validateAll = async () => {
   if (!selectedCollection.value) {
@@ -366,8 +333,9 @@ defineExpose({
     .filter-container {
       flex: 1;
       padding-left: 12px;
-      border-left: 1px solid #e8e8e8;
+      border-left: 1px solid var(--line);
       overflow-y: auto;
+      overscroll-behavior: contain;
 
       &-header {
         display: flex;

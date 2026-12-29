@@ -2,7 +2,7 @@ import { computed, onBeforeUnmount, onMounted, provide, reactive, ref } from 'vu
 import { Modal } from 'ant-design-vue'
 import type { Rule } from 'ant-design-vue/es/form'
 import { useI18n } from 'vue-i18n'
-import { filterTreeNodes, onlyMessage } from '@jetlinks-web/utils'
+import { filterTreeNodes, onlyMessage } from '@jetlinks-web-core/utils'
 import { addDataSourceGroup, deleteDataSourceGroup, getDataSourceGroup, updateDataSourceGroup } from '@datasource-manager-ui/api/data'
 import { DEFAULT_CATEGORY_ID } from '@datasource-manager-ui/utils/const'
 import { spaceValidator } from '@datasource-manager-ui/utils/utils'
@@ -12,7 +12,7 @@ import type { DataSourceCategory, DataSourceCategoryState } from '../types'
 export function useDataSourceCategories() {
   const { t } = useI18n()
   const state = reactive<DataSourceCategoryState>({
-    items: [], selected: {}, keyword: '', loading: false, error: false,
+    items: [], selected: {}, keyword: '', loading: true, error: false,
     editor: { open: false, name: '', saving: false },
   })
   const allCategories = ref<DataSourceCategory[]>([])
@@ -57,7 +57,7 @@ export function useDataSourceCategories() {
       })
       // 多次刷新时，旧请求不能覆盖当前分类和选中项。
       if (current !== requestId) return
-      if (response.status !== 200) throw new Error('Unable to load data source categories')
+      if (response.success === false || response.status !== 200) throw new Error('Unable to load data source categories')
       const categories = response.result as DataSourceCategory[]
       state.items = [{ id: DEFAULT_CATEGORY_ID, name: t('DataSource.index.100001-12') }, ...categories]
       allCategories.value = state.items.map(item => ({ ...item }))
@@ -91,7 +91,7 @@ export function useDataSourceCategories() {
     state.editor.saving = true
     try {
       const response = id ? await updateDataSourceGroup(id, { name }) : await addDataSourceGroup({ name })
-      if (response.status !== 200) throw new Error('Unable to save data source category')
+      if (response.success === false || response.status !== 200) throw new Error('Unable to save data source category')
       onlyMessage(t(id ? 'DataSource.index.100001-3' : 'DataSource.index.100001-4'))
       state.editor.open = false
       await refreshCategories()

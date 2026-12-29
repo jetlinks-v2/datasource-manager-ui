@@ -64,7 +64,7 @@ const handleOpenChange = (value: boolean) => {
   right: 0;
   bottom: 0;
   left: 0;
-  z-index: 1030;
+  z-index: var(--z-drawer);
   background-color: rgba(0, 0, 0, 0.3);
   backdrop-filter: blur(1px);
 }
@@ -76,7 +76,7 @@ const handleOpenChange = (value: boolean) => {
 }
 
 .preview-icon {
-  color: #1890ff;
+  color: var(--shell-accent-sky-ink);
   cursor: pointer;
 }
 </style>

@@ -17,7 +17,7 @@
       </div>
     </div>
     <div class="selector-content">
-      <a-spin :spinning="loading">
+      <a-skeleton :loading="loading" active :paragraph="{ rows: 7 }">
         <j-pro-table
           v-if="fields.length > 0"
           :columns="columns"
@@ -34,7 +34,7 @@
         >
           <j-empty :description="$t('DataSource.EsFieldSelector.100072-6')" />
         </div>
-      </a-spin>
+      </a-skeleton>
     </div>
   </div>
 </template>
@@ -98,7 +98,7 @@ const filteredFields = computed(() => {
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  border-left: 1px solid #e8e8e8;
+  border-left: 1px solid var(--line);
 
   .title {
     display: flex;

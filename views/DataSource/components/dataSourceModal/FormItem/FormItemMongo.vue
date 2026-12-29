@@ -126,7 +126,7 @@
             <a-tooltip :title="$t('DataSource.FormItemMongo.100074-23')">
               <a-icon
                 type="QuestionCircleFilled"
-                style="color: #777"
+                style="color: var(--text-color-secondary)"
               />
             </a-tooltip>
           </a-space>
@@ -141,7 +141,7 @@
             <a-tooltip :title="$t('DataSource.FormItemMongo.100074-25')">
               <a-icon
                 type="QuestionCircleFilled"
-                style="color: #777"
+                style="color: var(--text-color-secondary)"
               />
             </a-tooltip>
           </a-space>

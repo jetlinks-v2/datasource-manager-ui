@@ -61,7 +61,7 @@
 
 <script setup lang="ts">
 import JsonEditor from '../../components/JsonEditor.vue'
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import { isArray } from 'lodash-es'
 import { useI18n } from 'vue-i18n'
 

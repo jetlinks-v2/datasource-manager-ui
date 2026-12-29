@@ -124,7 +124,7 @@ watch(
 .editor-container {
   flex: 1;
   overflow: hidden;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--line);
   border-radius: 8px;
   min-height: 200px;
 

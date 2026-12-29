@@ -68,9 +68,9 @@ const { data, readonly } = toRefs(props)
 const formRef = ref()
 const formData = reactive({
   trueValue: 'true',
-  trueText: '是',
+  trueText: $t('DataSource.workspace.yes'),
   falseValue: 'false',
-  falseText: '否',
+  falseText: $t('DataSource.workspace.no'),
   type: 'boolean'
 })
 

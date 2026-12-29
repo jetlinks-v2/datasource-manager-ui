@@ -97,6 +97,7 @@
 
   <!-- 新增分类弹窗 -->
   <a-modal
+    :maskClosable="false"
     :title="$t('DataSource.BaseForm.100071-10')"
     :open="showAddCategory"
     @cancel="handleCancelAddCategory"
@@ -133,7 +134,7 @@
 <script lang="ts" setup>
 import { useI18n } from 'vue-i18n'
 import { Rule } from 'ant-design-vue/es/form'
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import { getDataSourceRepeat } from '@datasource-manager-ui/api/data/datasource'
 import { spaceValidator } from '@datasource-manager-ui/utils/utils'
 import { addDataSourceGroup } from '@datasource-manager-ui/api/data'

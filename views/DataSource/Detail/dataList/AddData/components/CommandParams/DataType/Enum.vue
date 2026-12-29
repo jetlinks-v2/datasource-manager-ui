@@ -58,7 +58,7 @@
 <script setup lang="ts">
 import { cloneDeep } from 'lodash-es'
 import { useI18n } from 'vue-i18n'
-import { randomString } from '@jetlinks-web/utils'
+import { randomString } from '@jetlinks-web-core/utils'
 import FormItem from '@datasource-manager-ui/views/DataSource/components/FormItem.vue'
 
 const { t: $t } = useI18n()

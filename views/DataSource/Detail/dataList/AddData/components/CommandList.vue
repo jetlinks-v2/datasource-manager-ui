@@ -12,9 +12,10 @@
       <template #actions>
         <a-tooltip
           :title="$t('DataSource.CommandList.100015-3')"
-          v-if="typeId === 'api' && canImport"
+          v-if="typeId === 'api'"
         >
           <FileUpload
+            :disabled="!canImport"
             v-model:value="importSourceData"
             listType="text"
             accept=".yaml,.json"
@@ -25,12 +26,13 @@
             :size="10"
           >
             <template #button>
-              <a-button
+              <j-permission-button
+                hasPermission="system/DataSource:import"
                 size="small"
                 type="text"
               >
                 <AIcon type="UploadOutlined" />
-              </a-button>
+              </j-permission-button>
             </template>
           </FileUpload>
         </a-tooltip>
@@ -45,7 +47,8 @@
       </template>
     </ListHeader>
 
-    <template v-if="filteredCommands.length > 0">
+    <a-skeleton v-if="loading" active :paragraph="{ rows: 7 }" />
+    <template v-else-if="filteredCommands.length > 0">
       <div class="command-list-content">
         <div class="command-list-items">
           <div
@@ -118,6 +121,7 @@ const props = defineProps({
     type: Array as PropType<Command[]>,
     default: () => []
   },
+  loading: Boolean,
   canImport: {
     type: Boolean,
     default: false
@@ -173,13 +177,8 @@ const selectCommand = (item: Command | undefined) => {
   emit('selectCommand', item)
 }
 
-const selectById = (id: string) => {
-  const item = filteredCommands.value.find((cmd) => cmd.id === id)
-  if (item) {
-    selectCommand(item)
-  } else {
-    pendingSelectId.value = id
-  }
+const selectOnRefresh = (id?: string) => {
+  pendingSelectId.value = id ?? null
 }
 
 watch(
@@ -193,7 +192,7 @@ watch(
   }
 )
 
-defineExpose({ selectById })
+defineExpose({ selectOnRefresh })
 </script>
 
 <style lang="less" scoped>
@@ -208,6 +207,7 @@ defineExpose({ selectById })
   &-content {
     flex: 1;
     overflow-y: auto;
+    overscroll-behavior: contain;
     scrollbar-gutter: stable;
     padding-right: 4px;
   }
@@ -240,18 +240,18 @@ defineExpose({ selectById })
   padding: 8px 12px;
   cursor: pointer;
   border-radius: 4px;
-  transition: all 0.3s;
+  transition: color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast);
 
   &:hover {
-    background-color: #f5f5f5;
+    background-color: var(--bg-hover);
   }
 
   &.selected {
-    background-color: #f0f9ff;
-    border-color: #d0ebff;
+    background-color: var(--shell-accent-sky-bg);
+    border-color: var(--shell-accent-sky-bg);
 
     .command-name {
-      color: #1890ff;
+      color: var(--shell-accent-sky-ink);
     }
   }
 

@@ -22,7 +22,7 @@
               <template #title>{{ item.label.tooltip }}</template>
               <AIcon
                 type="QuestionCircleFilled"
-                style="color: #777"
+                style="color: var(--text-color-secondary)"
               />
             </a-tooltip>
           </a-space>

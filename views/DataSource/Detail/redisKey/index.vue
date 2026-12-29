@@ -1,6 +1,6 @@
 <template>
   <div class="redis-key-container">
-    <KeyList
+    <KeyList @pending="pending = $event"
       ref="keyListRef"
       @select="handleSelect"
       :info="info"
@@ -12,7 +12,8 @@
     />
 
     <div class="content-panel">
-      <KeyDetail
+      <a-skeleton v-if="pending" active :paragraph="{ rows: 8 }" />
+      <KeyDetail v-else :key="selectedKey?.name"
         :selected-key="selectedKey"
         :datasource-id="datasourceId"
         :type-id="typeId"
@@ -26,6 +27,8 @@
 <script setup lang="ts">
 import KeyList from './components/KeyList.vue'
 import KeyDetail from './components/KeyDetail.vue'
+
+const pending = ref(true)
 
 defineOptions({ name: 'RedisKey' })
 
@@ -66,7 +69,7 @@ const handleRefresh = () => {
 .redis-key-container {
   display: flex;
   height: 100%;
-  background: #fff;
+  background: var(--bg);
   overflow: hidden;
 }
 
@@ -80,6 +83,7 @@ const handleRefresh = () => {
   display: flex;
   flex-direction: column;
   overflow: auto;
+  overscroll-behavior: contain;
   padding: 0 24px;
 }
 </style>

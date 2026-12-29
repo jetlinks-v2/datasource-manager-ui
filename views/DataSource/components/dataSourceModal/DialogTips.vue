@@ -83,7 +83,7 @@ defineExpose({
   }
 
   .success-icon {
-    color: #52c41a;
+    color: var(--success);
     font-size: 25px;
   }
 
@@ -107,7 +107,7 @@ defineExpose({
 
   .tips-detail {
     margin: 10px 0;
-    color: #0297d7;
+    color: var(--shell-accent-sky-ink);
     cursor: pointer;
   }
 
@@ -116,7 +116,7 @@ defineExpose({
   }
 
   .tips-text {
-    color: #757575;
+    color: var(--text-color-secondary);
   }
 }
 </style>

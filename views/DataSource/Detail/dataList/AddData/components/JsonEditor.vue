@@ -5,14 +5,6 @@
       class="monaco-editor-container"
       :style="{ height }"
     ></div>
-    <!-- <a-tag
-      @click="handleFormat"
-      color="gold"
-      class="format-btn"
-      v-if="showFormatBtn"
-    >
-      格式化
-    </a-tag> -->
   </div>
 </template>
 
@@ -382,10 +374,7 @@ const registerCustomJsonLanguage = (): void => {
     base: props.theme as monaco.editor.BuiltinTheme, // 继承外面的基础主题，比如 vs-dark
     inherit: true,
     rules: [
-      { token: 'variable.custom', foreground: '#4d9be6', fontStyle: 'bold italic' },
-      { token: 'keyword', foreground: '#d18616' },
-      { token: 'string', foreground: '#ce9178' },
-      { token: 'number', foreground: '#b5cea8' }
+      { token: 'variable.custom', fontStyle: 'bold italic' }
     ],
     colors: {}
   })
@@ -565,7 +554,7 @@ defineExpose({
 })
 </script>
 
-<style scoped>
+<style scoped lang="less">
 .editor-wrapper {
   position: relative;
   width: 100%;
@@ -578,13 +567,4 @@ defineExpose({
   height: 100%;
 }
 
-.format-btn {
-  position: absolute;
-  right: 8px;
-  top: -32px;
-  cursor: pointer;
-  transition: all 0.3s;
-  z-index: 10;
-  user-select: none;
-}
 </style>

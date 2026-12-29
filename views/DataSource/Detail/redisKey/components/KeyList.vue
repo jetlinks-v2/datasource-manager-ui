@@ -41,8 +41,9 @@
       @scroll="handleScroll"
     >
       <!-- 文件夹/键列表 -->
+      <a-skeleton v-if="initialLoading" active :title="false" :paragraph="{ rows: 8 }" />
       <a-list
-        v-if="displayData.length > 0"
+        v-else-if="displayData.length > 0"
         size="small"
         :data-source="displayData"
         :split="false"
@@ -69,17 +70,20 @@
       </a-list>
 
       <div
-        v-else-if="!loading"
+        v-else-if="!loading && !loadError"
         class="empty-index"
       >
         <j-empty :description="$t('DataSource.KeyList.100075-3')" />
       </div>
 
+      <a-alert v-if="loadError" type="error" show-icon :message="$t('DataSource.workspace.loadFailed')">
+        <template #action><a-button @click="loadKeyData(retryAppend)">{{ $t('DataSource.list.retry') }}</a-button></template>
+      </a-alert>
       <div
-        v-if="loading"
+        v-if="loading && !initialLoading"
         class="loading-more"
       >
-        <a-spin size="small" />
+        <a-skeleton active :title="false" :paragraph="{ rows: 1 }" />
         <span style="margin-left: 8px">{{ $t('DataSource.KeyList.100075-4') }}</span>
       </div>
     </div>
@@ -90,7 +94,7 @@
 import { useI18n } from 'vue-i18n'
 import ListHeader from '@datasource-manager-ui/views/DataSource/components/ListHeader.vue'
 import { queryDataSource } from '@datasource-manager-ui/api/data/datasource'
-import { getToken, onlyMessage } from '@jetlinks-web/utils'
+import { getToken, onlyMessage } from '@jetlinks-web-core/utils'
 import { throttle } from 'lodash-es'
 
 defineOptions({ name: 'KeyList' })
@@ -121,6 +125,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
+  pending: [value: boolean]
   select: [item: KeyItem]
 }>()
 
@@ -128,6 +133,10 @@ const route = useRoute()
 const typeId = route.query.typeId as string
 const dataSourceId = route.params.id as string
 const scrollContainerRef = ref<HTMLElement>()
+const initialLoading = ref(true)
+const loadError = ref(false)
+const retryAppend = ref(false)
+let generation = 0
 const loading = ref(false)
 const total = ref(0)
 const displayData = ref<KeyItem[]>([])
@@ -204,12 +213,16 @@ const sortData = (data: KeyItem[]): KeyItem[] => {
 
 // 加载键数据
 const loadKeyData = async (append = false) => {
-  if (loading.value || !hasMore.value) return
+  if (append && (loading.value || !hasMore.value)) return
+  const current = ++generation
 
   const token = getToken()
   const currentLevelData = levelStack.value[currentLevel.value]
 
   loading.value = true
+  loadError.value = false
+  initialLoading.value = !displayData.value.length
+  emit('pending', initialLoading.value)
 
   try {
     // 构建 pattern：如果有搜索内容，拼接 *，否则默认为 *
@@ -224,32 +237,37 @@ const loadKeyData = async (append = false) => {
 
     const res = await queryDataSource(typeId, dataSourceId, 'QueryKey', params)
 
-    if (res.status === 200) {
-      const { nextCursor = '0', data = [] } = res.result
+    if (current !== generation) return
+    if (res.status !== 200 || !res.success) throw new Error()
+    const { nextCursor = '0', data = [] } = res.result
 
-      currentLevelData.cursor = nextCursor
-      hasMore.value = nextCursor !== '0'
-      const sortedData = sortData(data)
+    currentLevelData.cursor = nextCursor
+    hasMore.value = nextCursor !== '0'
+    const sortedData = sortData(data)
 
-      if (append) {
-        currentLevelData.data = [...currentLevelData.data, ...sortedData]
-        displayData.value = [...displayData.value, ...sortedData]
-      } else {
-        currentLevelData.data = sortedData
-        displayData.value = sortedData
-        selectFirstAvailableKey(sortedData)
-      }
+    if (append) {
+      currentLevelData.data = [...currentLevelData.data, ...sortedData]
+      displayData.value = [...displayData.value, ...sortedData]
+    } else {
+      currentLevelData.data = sortedData
+      displayData.value = sortedData
+      selectFirstAvailableKey(sortedData)
     }
-  } catch (error) {
-    console.error($t('DataSource.KeyList.100075-7'), error)
-    onlyMessage($t('DataSource.KeyList.100075-7'), 'error')
+  } catch {
+    if (current !== generation) return
+    retryAppend.value = append
+    loadError.value = true
   } finally {
-    loading.value = false
+    if (current === generation) {
+      initialLoading.value = false
+      emit('pending', false)
+      loading.value = false
+    }
   }
 }
 
 const handleScroll = () => {
-  if (!scrollContainerRef.value || loading.value || !hasMore.value) return
+  if (!scrollContainerRef.value || loading.value || loadError.value || !hasMore.value) return
 
   const { scrollTop, scrollHeight, clientHeight } = scrollContainerRef.value
 
@@ -290,6 +308,11 @@ const handleEnterFolder = (item: KeyItem) => {
 const handleBack = () => {
   if (currentLevel.value === 0) return
 
+  ++generation
+  loading.value = false
+  initialLoading.value = false
+  loadError.value = false
+  emit('pending', false)
   currentLevel.value--
   const currentLevelData = levelStack.value[currentLevel.value]
 
@@ -327,6 +350,8 @@ const refresh = () => {
   loadKeyData()
 }
 
+onBeforeUnmount(() => fetchKeyTotal.cancel())
+
 onMounted(() => {
   fetchKeyTotal()
   loadKeyData()
@@ -350,27 +375,28 @@ defineExpose({
 .count-text {
   .total {
     margin: 0 4px;
-    color: #1890ff;
+    color: var(--shell-accent-sky-ink);
   }
 }
 
 .back-icon-btn {
-  color: #1890ff;
-  transition: all 0.2s ease;
+  color: var(--shell-accent-sky-ink);
+  transition: color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast);
 
   &:hover {
-    color: #40a9ff;
-    background-color: #e6f7ff;
+    color: var(--shell-accent-sky-ink-hover);
+    background-color: var(--shell-accent-sky-bg);
   }
 
   &:active {
-    color: #096dd9;
+    color: var(--shell-accent-sky-ink-hover);
   }
 }
 
 .list {
   flex: 1;
   overflow: auto;
+  overscroll-behavior: contain;
   position: relative;
 
   :deep(.ant-list) {
@@ -386,16 +412,16 @@ defineExpose({
   padding: 8px 12px;
   cursor: pointer;
   border-radius: 4px;
-  transition: all 0.3s;
+  transition: color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast);
   margin: 0 0 4px 0;
 
   &:hover {
-    background-color: #f5f5f5;
+    background-color: var(--bg-hover);
   }
 
   &.item-folder {
     .anticon {
-      color: #faad14;
+      color: var(--warning);
       font-size: 14px;
     }
   }
@@ -406,15 +432,15 @@ defineExpose({
 }
 
 .item-active {
-  background-color: #f0f9ff;
-  border-color: #d0ebff;
+  background-color: var(--shell-accent-sky-bg);
+  border-color: var(--shell-accent-sky-bg);
 
   .anticon {
-    color: #1890ff;
+    color: var(--shell-accent-sky-ink);
   }
 
   :deep(.j-ellipsis) {
-    color: #1890ff;
+    color: var(--shell-accent-sky-ink);
   }
 }
 
@@ -431,7 +457,7 @@ defineExpose({
   justify-content: center;
   align-items: center;
   padding: 12px;
-  color: #999;
+  color: var(--text-color-secondary);
   font-size: 14px;
 }
 </style>

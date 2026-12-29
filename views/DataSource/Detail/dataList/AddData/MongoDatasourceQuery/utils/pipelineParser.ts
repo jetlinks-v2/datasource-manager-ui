@@ -24,7 +24,7 @@
  * 注：$out、$unionWith 也都有对象写法（带选项↓项），这里列的是非对象的简写形式。
  */
 
-import { randomString } from '@jetlinks-web/utils'
+import { randomString } from '@jetlinks-web-core/utils'
 import i18n from '@jetlinks-web-core/locales'
 
 /**

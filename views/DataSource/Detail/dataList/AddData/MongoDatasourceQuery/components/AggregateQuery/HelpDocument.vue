@@ -219,20 +219,21 @@ const advancedModeExample = computed(() => {
   max-height: 500px;
   max-width: 580px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 4px;
 
   h4 {
     margin: 0 0 16px 0;
     font-size: 16px;
     font-weight: 600;
-    color: #262626;
+    color: var(--text-color);
   }
 
   h5 {
     margin: 20px 0 12px 0;
     font-size: 14px;
     font-weight: 600;
-    color: #262626;
+    color: var(--text-color);
     &:first-of-type {
       margin-top: 16px;
     }
@@ -241,35 +242,35 @@ const advancedModeExample = computed(() => {
   p {
     margin: 0 0 16px 0;
     line-height: 1.6;
-    color: #595959;
+    color: var(--text-color-secondary);
     font-size: 14px;
     strong {
-      color: #262626;
+      color: var(--text-color);
       font-weight: 600;
     }
   }
 
   code {
     padding: 3px 8px;
-    background: #fff7e6;
-    border: 1px solid #ffd591;
+    background: var(--warning-bg);
+    border: 1px solid var(--warning-bg);
     border-radius: 3px;
     font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
     font-size: 13px;
-    color: #d46b08;
+    color: var(--warning);
     font-weight: 500;
   }
 
   pre {
     padding: 16px;
-    background: #fafafa;
-    border: 1px solid #e8e8e8;
+    background: var(--bg-hover);
+    border: 1px solid var(--line);
     border-radius: 6px;
     overflow-x: auto;
     font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
     font-size: 13px;
     line-height: 1.6;
-    color: #262626;
+    color: var(--text-color);
     margin: 12px 0;
   }
 
@@ -279,10 +280,10 @@ const advancedModeExample = computed(() => {
     li {
       margin: 8px 0;
       line-height: 1.6;
-      color: #595959;
+      color: var(--text-color-secondary);
       font-size: 14px;
       strong {
-        color: #1890ff;
+        color: var(--shell-accent-sky-ink);
         font-weight: 600;
         font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
         font-size: 13px;
@@ -298,15 +299,15 @@ const advancedModeExample = computed(() => {
     .mode-item {
       flex: 1;
       padding: 16px;
-      background: #f5f5f5;
+      background: var(--bg-hover);
       border-radius: 6px;
-      border: 1px solid #e8e8e8;
+      border: 1px solid var(--line);
 
       h6 {
         margin: 0 0 12px 0;
         font-size: 14px;
         font-weight: 600;
-        color: #262626;
+        color: var(--text-color);
       }
       ul {
         margin: 0;

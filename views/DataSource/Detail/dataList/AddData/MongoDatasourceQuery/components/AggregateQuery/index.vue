@@ -97,7 +97,7 @@
 </template>
 
 <script setup lang="ts">
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import MonacoEditor from '@jetlinks-web-core/components/MonacoEditor/monacoEditor.vue'
 import CheckTest from '@datasource-manager-ui/views/DataSource/Detail/dataList/AddData/components/CheckTest/index.vue'
 import CollectionList from '@datasource-manager-ui/views/DataSource/Detail/collection/components/CollectionList.vue'
@@ -432,7 +432,7 @@ watch(
             return
           }
         } catch (error) {
-          console.error('解析 pipeline 失败:', error)
+          console.error(error)
         }
       }
     }
@@ -528,7 +528,7 @@ defineExpose({
       width: 250px;
       flex: 0 0 250px;
       height: 100%;
-      border-left: 1px solid #eee;
+      border-left: 1px solid var(--line);
       padding-left: 12px;
     }
 
@@ -548,7 +548,7 @@ defineExpose({
 
     .result-content {
       height: 320px;
-      border: 1px solid #d9d9d9;
+      border: 1px solid var(--line-strong);
       border-radius: 4px;
       overflow: hidden;
     }

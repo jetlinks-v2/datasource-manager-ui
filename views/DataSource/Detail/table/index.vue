@@ -1,13 +1,14 @@
 <template>
   <div class="table-container">
-    <TableList @click="handelClick" />
+    <TableList @pending="pending = $event" @click="handelClick" />
 
     <a-divider
       type="vertical"
       class="divider"
     />
 
-    <TableContent
+    <a-skeleton v-if="pending" active :paragraph="{ rows: 8 }" />
+    <TableContent v-else
       :field-data="fieldData"
       :current-table="currentTable"
     />
@@ -18,6 +19,8 @@
 import { SourceDataInfo } from '../type'
 import TableList from './components/TableList.vue'
 import TableContent from './components/TableContent.vue'
+
+const pending = ref(true)
 
 defineOptions({ name: 'Table' })
 

@@ -106,7 +106,7 @@ defineExpose({
   .count-text {
     a {
       margin: 0 4px;
-      color: #1890ff;
+      color: var(--shell-accent-sky-ink);
     }
   }
 
@@ -123,10 +123,10 @@ defineExpose({
     display: flex;
     align-items: center;
     width: 32px;
-    transition: all 0.3s;
+    transition: width var(--duration-fast), opacity var(--duration-fast), transform var(--duration-fast);
 
     .ant-btn {
-      transition: all 0.3s;
+      transition: width var(--duration-fast), opacity var(--duration-fast), transform var(--duration-fast);
     }
 
     &.expanded {
@@ -141,7 +141,7 @@ defineExpose({
 
     .ant-input-affix-wrapper {
       flex-grow: 1;
-      transition: all 0.3s;
+      transition: width var(--duration-fast), opacity var(--duration-fast), transform var(--duration-fast);
     }
   }
 
@@ -149,7 +149,7 @@ defineExpose({
     flex-shrink: 0;
 
     .ant-btn {
-      transition: all 0.3s;
+      transition: width var(--duration-fast), opacity var(--duration-fast), transform var(--duration-fast);
     }
   }
 }

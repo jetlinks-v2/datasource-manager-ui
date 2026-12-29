@@ -15,13 +15,12 @@
         {{ $t('DataSource.Detail.100008-6') }}
       </a-button>
     </div>
-    <j-pro-table
+    <QueryPage
+      v-if="params.collection"
       :key="queryKey"
       :columns="columns"
       :params="params"
       :request="request"
-      mode="TABLE"
-      :bodyStyle="{ padding: 0 }"
       :scroll="{ y: 300 }"
     />
   </div>
@@ -29,8 +28,11 @@
 
 <script setup lang="ts">
 import TitleComponent from '@jetlinks-web-core/components/TitleComponent/index.vue'
+import type { PropType } from 'vue'
+import QueryPage from '../../../../QueryPage.vue'
 import { useI18n } from 'vue-i18n'
 
+defineOptions({ name: 'MongoQueryResults' })
 defineProps({
   columns: {
     type: Array,
@@ -41,7 +43,7 @@ defineProps({
     default: () => ({})
   },
   request: {
-    type: Function,
+    type: Function as PropType<InstanceType<typeof QueryPage>['$props']['request']>,
     required: true
   },
   queryKey: {

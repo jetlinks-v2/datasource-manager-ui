@@ -2,6 +2,7 @@
   <div class="datasource-categories">
     <header class="datasource-categories__header">
       <strong>{{ t('DataSource.category.title') }}</strong>
+      <slot name="collapse" />
     </header>
     <a-input
       :value="state.keyword" allow-clear
@@ -11,7 +12,10 @@
       <template #prefix><AIcon type="SearchOutlined" aria-hidden="true" /></template>
     </a-input>
     <div class="datasource-categories__body">
-      <a-spin :spinning="state.loading">
+      <div v-if="state.loading" class="datasource-categories__skeleton" aria-busy="true">
+        <a-skeleton active :paragraph="{ rows: 7 }" />
+      </div>
+      <template v-else>
         <a-alert v-if="state.error" type="error" show-icon :message="t('DataSource.category.loadFailed')">
           <template #action><a-button size="small" @click="emit('retry')">{{ t('DataSource.list.retry') }}</a-button></template>
         </a-alert>
@@ -42,7 +46,7 @@
           </template>
         </a-tree>
         <CloudEmpty v-else-if="!state.loading" :search="state.keyword.trim()" :search-name="t('DataSource.category.title')" />
-      </a-spin>
+      </template>
     </div>
     <j-permission-button block :hasPermission="`${permission}:add_class`" @click="emit('create')">
       <template #icon><AIcon type="PlusOutlined" /></template>
@@ -79,6 +83,7 @@ import type { TreeProps } from 'ant-design-vue'
 import { DEFAULT_CATEGORY_ID } from '@datasource-manager-ui/utils/const'
 import type { DataSourceCategory, DataSourceCategoryState } from '../types'
 
+defineOptions({ name: 'DataSourceCategorySidebar' })
 const props = defineProps<{
   state: DataSourceCategoryState
   treeData: (DataSourceCategory & { key: string; children?: (DataSourceCategory & { key: string })[] })[]
@@ -114,14 +119,23 @@ const handleSelect: TreeProps['onSelect'] = (keys) => {
 
   > :not(.datasource-categories__body) { flex-shrink: 0; }
 
-  &__header strong {
-    color: var(--jet-theme-text-title);
-    font-size: var(--fs-18);
-    font-weight: var(--chrome-label-font-weight);
-    line-height: var(--lh-24);
+  padding: var(--space-4);
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
 
-  &__body { flex: 1; min-height: 0; overflow: auto; }
+  &__header strong {
+    color: var(--text-color);
+    font-size: var(--fs-18);
+    font-weight: var(--chrome-label-font-weight);
+    line-height: 1.5;
+  }
+
+  &__body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+  &__skeleton { padding: var(--space-2); }
   &__item { display: flex; align-items: center; gap: var(--space-1); min-width: 0; line-height: 2rem; }
   &__name { flex: 1; min-width: 0; }
   &__actions { display: flex; flex-shrink: 0; }

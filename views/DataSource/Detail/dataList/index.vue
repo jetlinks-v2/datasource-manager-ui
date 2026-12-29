@@ -5,6 +5,7 @@
       :typeId="typeId"
       :commands="commands"
       :can-import="canImport"
+      :loading="groupLoading"
       @add="handleAdd"
       @edit="handleEdit"
       @delete="handleDelete"
@@ -18,7 +19,11 @@
     />
 
     <div class="container">
-      <JProTable
+      <a-skeleton v-if="groupLoading || commandLoading" active :paragraph="{ rows: 7 }" />
+      <a-alert v-else-if="loadError" type="error" show-icon :message="$t('DataSource.workspace.loadFailed')">
+        <template #action><a-button @click="loadError === 'group' ? handleQueryCommandGroup() : handleQueryCommand()">{{ $t('DataSource.list.retry') }}</a-button></template>
+      </a-alert>
+      <JProTable v-else
         ref="tableRef"
         :dataSource="tableData"
         mode="CARD"
@@ -39,7 +44,7 @@
   </div>
 
   <AddData
-    v-if="addDataModal.visible"
+    v-if="addDataModal.open"
     :data="addDataModal.data"
     :info="info"
     @ok="handleSaveSuccess"
@@ -47,14 +52,14 @@
   />
 
   <CommandModal
-    v-if="commandModal.visible"
+    v-if="commandModal.open"
     :data="commandModal.data"
     :preview="commandModal.preview"
     @cancel="closeCommandModal"
   />
 
   <DebugModal
-    v-if="debugModal.visible"
+    v-if="debugModal.open"
     :data="debugModal.data"
     :activeItem="activeItem"
     :info="info"
@@ -64,7 +69,7 @@
 
 <script lang="ts" setup>
 import { Modal } from 'ant-design-vue'
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import AddData from './AddData/index.vue'
 import TableCard from './AddData/components/TableCard.vue'
 import CommandList from './AddData/components/CommandList.vue'
@@ -114,47 +119,42 @@ const tableRef = ref()
 const commandListRef = ref()
 const tableData = ref<any[]>([])
 const activeItem = ref<any>(null)
+const groupLoading = ref(true)
+const commandLoading = ref(false)
+const loadError = ref<'group' | 'command'>()
+let commandGeneration = 0
+let groupGeneration = 0
 const commands = ref<any[]>([])
 
 const typeId = computed(() => router.currentRoute.value.query.typeId?.toString() || '')
 
 const addDataModal = ref<any>({
-  visible: false,
+  open: false,
   data: {}
 })
 
 const commandModal = ref<any>({
-  visible: false,
+  open: false,
   preview: false,
   data: {}
 })
 
 const debugModal = ref<any>({
-  visible: false,
+  open: false,
   data: {}
 })
 
 // 模态框控制
 const closeAddDataModal = () => {
-  addDataModal.value.visible = false
+  addDataModal.value.open = false
 }
 
 const closeCommandModal = () => {
-  commandModal.value.visible = false
+  commandModal.value.open = false
 }
 
 const closeDebugModal = () => {
-  debugModal.value.visible = false
-}
-
-// 刷新数据的通用方法
-const refreshData = async () => {
-  await handleQueryCommandGroup()
-  if (activeItem.value) {
-    await handleQueryCommand()
-  } else {
-    tableData.value = []
-  }
+  debugModal.value.open = false
 }
 
 // 导入数据源处理
@@ -169,7 +169,7 @@ const handleImportChange = async (data: ImportData) => {
 
     if (res.status === 200) {
       onlyMessage($t('DataSource.DataList.100014-0'))
-      await refreshData()
+      await handleQueryCommandGroup()
     } else {
       throw new Error($t('DataSource.DataList.100014-1'))
     }
@@ -188,7 +188,7 @@ const handleSelectCommand = (item: any) => {
 // 添加数据处理
 const handleAdd = () => {
   addDataModal.value = {
-    visible: true,
+    open: true,
     data: {}
   }
 }
@@ -196,7 +196,7 @@ const handleAdd = () => {
 // 卡片点击处理
 const handleCardClick = (data: any) => {
   commandModal.value = {
-    visible: true,
+    open: true,
     preview: true,
     data
   }
@@ -205,13 +205,18 @@ const handleCardClick = (data: any) => {
 // 调试按钮点击处理
 const handleDebugClick = (data: any) => {
   debugModal.value = {
-    visible: true,
+    open: true,
     data
   }
 }
 
 // 查询命令组
 const handleQueryCommandGroup = async (selectId?: string) => {
+  const current = ++groupGeneration
+  ++commandGeneration
+  commandLoading.value = false
+  groupLoading.value = true
+  loadError.value = undefined
   try {
     const params = {
       terms: [
@@ -235,17 +240,15 @@ const handleQueryCommandGroup = async (selectId?: string) => {
     }
 
     const res = await getDatasource(params)
-    if (res.status === 200) {
-      commands.value = res.result
-      if (selectId) {
-        await nextTick(() => {
-          commandListRef.value?.selectById(selectId)
-        })
-      }
-    }
-  } catch (error) {
-    console.error('Query command group error:', error)
-    onlyMessage($t('DataSource.DataList.100014-4'), 'error')
+    if (current !== groupGeneration) return
+    if (!res.success || res.status !== 200) throw new Error()
+    // CommandList 会在更新列表时发出一次选中事件，同步刷新右侧命令。
+    commandListRef.value?.selectOnRefresh(selectId)
+    commands.value = res.result ?? []
+  } catch {
+    if (current === groupGeneration) loadError.value = 'group'
+  } finally {
+    if (current === groupGeneration) groupLoading.value = false
   }
 }
 
@@ -256,23 +259,26 @@ const handleSaveSuccess = (savedId: string) => {
 
 // 查询命令
 const handleQueryCommand = async () => {
+  const current = ++commandGeneration
+  commandLoading.value = !!activeItem.value
+  tableData.value = []
+  loadError.value = undefined
   if (!activeItem.value) return
-
   try {
     const res = await getDataSourceCommands(activeItem.value.dataSourceId, activeItem.value.support)
-    if (res.status === 200) {
-      tableData.value = res.result
-    }
-  } catch (error) {
-    console.error('Query command error:', error)
-    onlyMessage($t('DataSource.DataList.100014-5'), 'error')
+    if (!res.success) throw new Error()
+    if (current === commandGeneration) tableData.value = res.result ?? []
+  } catch {
+    if (current === commandGeneration) loadError.value = 'command'
+  } finally {
+    if (current === commandGeneration) commandLoading.value = false
   }
 }
 
 // 编辑处理
 const handleEdit = (item: any) => {
   addDataModal.value = {
-    visible: true,
+    open: true,
     data: item
   }
 }
@@ -287,13 +293,13 @@ const handleDelete = (item: any) => {
         const res = await deleteDataSourceCommand(item.id)
         if (res.success) {
           onlyMessage($t('DataSource.List.100002-4'))
-          await refreshData()
+          await handleQueryCommandGroup()
         } else {
-          throw new Error($t('DataSource.List.100002-4'))
+          throw new Error($t('DataSource.List.100002-5'))
         }
       } catch (error) {
         console.error('Delete error:', error)
-        onlyMessage($t('DataSource.List.100002-4'), 'error')
+        onlyMessage($t('DataSource.List.100002-5'), 'error')
       }
     }
   })

@@ -4,20 +4,22 @@
       :data="$t('DataSource.QueryResults.100041-0')"
       :style="{ marginBottom: '0' }"
     />
-    <j-pro-table
+    <QueryPage
+      v-if="params.table || params.sql || params.index"
       :columns="columns"
       :params="params"
       :request="request"
-      mode="TABLE"
-      :bodyStyle="{ padding: 0 }"
       :scroll="{ y: 300 }"
     />
   </div>
 </template>
 
 <script setup lang="ts">
+import type { PropType } from 'vue'
+import QueryPage from '../../../../QueryPage.vue'
 import { useI18n } from 'vue-i18n'
 
+defineOptions({ name: 'RdbQueryResults' })
 defineProps({
   columns: {
     type: Array,
@@ -28,7 +30,7 @@ defineProps({
     default: () => ({})
   },
   request: {
-    type: Function,
+    type: Function as PropType<InstanceType<typeof QueryPage>['$props']['request']>,
     required: true
   }
 })

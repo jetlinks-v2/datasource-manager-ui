@@ -8,27 +8,31 @@
     centered
     :bodyStyle="{ maxHeight: '75vh', overflow: 'auto', padding: '8px' }"
   >
-    <!-- 基础信息表单组件 -->
-    <BaseFormInfo
-      ref="baseFormRef"
-      v-model="baseFormData"
-      :datasourceName="datasourceName"
-      :isEditor="isEditor"
-      :permission="permission"
-      :categoryList="categoryList"
-      @refreshCategoryList="handleRefreshCategoryList"
-    />
+    <a-skeleton v-if="initializing" active :paragraph="{ rows: 8 }" />
+    <a-alert v-else-if="loadError" type="error" show-icon :message="$t('DataSource.category.loadFailed')">
+      <template #action><a-button @click="initialize">{{ $t('DataSource.list.retry') }}</a-button></template>
+    </a-alert>
+    <template v-else>
+      <BaseFormInfo
+        ref="baseFormRef"
+        v-model="baseFormData"
+        :datasourceName="datasourceName"
+        :isEditor="isEditor"
+        :permission="permission"
+        :categoryList="categoryList"
+        @refreshCategoryList="handleRefreshCategoryList"
+      />
 
-    <a-divider style="height: 1px; background-color: #dedede" />
+      <a-divider style="height: 1px; background-color: var(--line)" />
 
-    <component
-      :is="registry[formType]?.component"
-      v-if="registry[formType]"
-      :ref="registry[formType].ref"
-      v-model="formData[registry[formType].formKey]"
-      :active="activeType"
-    />
-
+      <component
+        :is="registry[formType]?.component"
+        v-if="registry[formType]"
+        :ref="registry[formType].ref"
+        v-model="formData[registry[formType].formKey]"
+        :active="activeType"
+      />
+    </template>
     <template #footer>
       <div
         :class="isEditor ? (showTestConnection ? 'add-footer' : 'editor-footer') : 'add-footer'"
@@ -36,7 +40,7 @@
       >
         <a-space>
           <a-button
-            v-if="!isEditor"
+            v-if="!isEditor && !initializing && !loadError"
             @click="handleClick"
           >
             {{ $t('DataSource.Modal.100070-2') }}
@@ -58,6 +62,8 @@
           <a-button @click="cancelModal">{{ $t('DataSource.Modal.100070-4') }}</a-button>
           <a-button
             type="primary"
+            :loading="requestFlag"
+            :disabled="initializing || loadError"
             @click="handleSubmit"
           >
             {{ $t('DataSource.Modal.100070-5') }}
@@ -69,6 +75,7 @@
 </template>
 
 <script lang="ts" setup>
+import { inject, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   BaseFormInfo,
@@ -96,7 +103,7 @@ import { useTestConnection } from '../../composables/useTestConnection'
 import { useDataSource, type EmitFn } from '../../composables/useDataSource'
 import { DEFAULT_CATEGORY_ID } from '@datasource-manager-ui/utils/const'
 import { getDataSourceGroup } from '@datasource-manager-ui/api/data'
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import { cloneDeep } from 'lodash-es'
 
 defineOptions({ name: 'SourceDetailsAdd' })
@@ -201,7 +208,7 @@ const registry = {
 
 const formType = ref<string>(DATA_TYPE_ITEM.API_SEND)
 const datasourceName = ref('')
-const isEditor = ref(false)
+const isEditor = ref(!!editData.value?.id)
 const requestFlag = ref(false)
 const showTestConnection = computed(() => {
   return (
@@ -213,10 +220,11 @@ const showTestConnection = computed(() => {
 })
 
 const categoryList = ref<any>([])
+const selectedCategory = inject<Ref<{ id?: string }> | null>('CLICK_ITEM', null)
 const activeGroup = computed(() => {
-  const item = inject('CLICK_ITEM') as any
-  return item.value.id === DEFAULT_CATEGORY_ID ? undefined : item.value.id
-}) as Ref<string>
+  const id = selectedCategory?.value.id
+  return id === DEFAULT_CATEGORY_ID ? undefined : id
+})
 
 const canTestConnection = computed(() => {
   if (!showTestConnection.value) return false
@@ -226,8 +234,12 @@ const canTestConnection = computed(() => {
 
 // 处理分类列表刷新
 const handleRefreshCategoryList = async () => {
-  await getCategoryList()
-  emit('refreshCategoryList')
+  try {
+    await getCategoryList()
+    emit('refreshCategoryList')
+  } catch {
+    onlyMessage($t('DataSource.category.loadFailed'), 'error')
+  }
 }
 
 const getDataSourceName = (value: string) => {
@@ -255,9 +267,8 @@ const getCategoryList = async () => {
     ],
     paging: false
   })
-  if (res.status === 200) {
-    categoryList.value = res.result
-  }
+  if (!res.success || !Array.isArray(res.result)) throw new Error('Invalid category response')
+  categoryList.value = res.result
 }
 
 // 通用测试连接
@@ -293,40 +304,42 @@ const { getDataHandlerByType, parseDataSourceConfig, withDisableDuringEdit } = u
   activeType,
   formType,
   isEditor,
-  requestFlag,
   emit
 })
 
 const handleSubmit = async () => {
-  if (requestFlag.value) return
+  if (requestFlag.value || initializing.value || loadError.value) return
   requestFlag.value = true
-
-  const validateAndSubmit = async () => {
-    const entry = registry[formType.value]
-    const formItemRef = entry?.ref?.value
-    const dataHandler = getDataHandlerByType(formType.value)
-
-    await withDisableDuringEdit(async () => {
-      await formItemRef?.validate?.()
-      if (dataHandler) {
-        await dataHandler()
-      }
-    })
-  }
-
+  let validated = false
   try {
     await baseFormRef.value.validate()
-    await validateAndSubmit()
-  } catch (err) {
-    onlyMessage($t('DataSource.Modal.100070-6'), 'error')
-    nextTick(() => {
-      requestFlag.value = false
-    })
+    const entry = registry[formType.value]
+    const dataHandler = getDataHandlerByType(formType.value)
+    await entry?.ref?.value?.validate?.()
+    validated = true
+    if (!dataHandler) throw new Error('Unsupported data source type')
+    await withDisableDuringEdit(() => dataHandler())
+  } catch {
+    onlyMessage($t(validated ? 'DataSource.workspace.failed' : 'DataSource.Modal.100070-6'), 'error')
+  } finally {
+    requestFlag.value = false
   }
 }
 
-onMounted(() => {
-  getCategoryList()
+const initializing = ref(true)
+const loadError = ref(false)
+
+const initialize = async () => {
+  initializing.value = true
+  loadError.value = false
+  try {
+    await getCategoryList()
+  } catch {
+    loadError.value = true
+    return
+  } finally {
+    initializing.value = false
+  }
 
   if (editData.value?.id) {
     // 编辑模式初始化
@@ -363,7 +376,9 @@ onMounted(() => {
       baseFormData.value.group = activeGroup.value
     }
   }
-})
+}
+
+onMounted(initialize)
 </script>
 
 <style lang="less" scoped>

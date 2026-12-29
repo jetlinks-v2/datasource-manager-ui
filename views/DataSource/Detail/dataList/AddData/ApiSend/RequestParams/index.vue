@@ -97,7 +97,7 @@
 
 <script setup lang="ts">
 import { cloneDeep } from 'lodash-es'
-import { onlyMessage } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import ParamConfigTable from '../../components/ParamConfigTable.vue'
 import JsonEditor from '../../components/JsonEditor.vue'
 import { paramColumns, type ParamItem } from '../../components/setting'
@@ -308,7 +308,7 @@ const validateAll = async (): Promise<boolean> => {
 
     return true
   } catch (error) {
-    console.error('验证失败:', error)
+    console.error(error)
     onlyMessage($t('DataSource.RequestParams.100021-8'), 'error')
     return false
   }
@@ -332,7 +332,7 @@ const handleBodyFormatChange = (value: BodyFormatType) => {
   if (handlers[bodyFormat.value]) {
     handlers[bodyFormat.value]()
   } else {
-    console.warn(`未知的请求体格式: ${bodyFormat.value}`)
+    console.warn(`Unknown request body format: ${bodyFormat.value}`)
   }
 }
 
@@ -392,7 +392,7 @@ defineExpose({
 
 <style scoped lang="less">
 :deep(.table-striped) {
-  background-color: #fafafa;
+  background-color: var(--bg-hover);
 }
 
 .request-body-container {
@@ -410,13 +410,13 @@ defineExpose({
       padding: 2px 8px;
       border-radius: 6px;
       cursor: pointer;
-      border: 1px solid #d9d9d9;
-      background: #fff;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
       color: rgba(0, 0, 0, 0.65);
       font-size: 12px;
       text-align: center;
       margin: 0 4px;
-      transition: all 0.3s;
+      transition: color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast);
 
       &:first-child {
         margin-left: 0;
@@ -427,14 +427,14 @@ defineExpose({
       }
 
       &:hover {
-        color: #1890ff;
-        border-color: #1890ff;
+        color: var(--shell-accent-sky-ink);
+        border-color: var(--shell-accent-sky-ink);
       }
 
       &.active {
-        color: #1890ff;
-        border-color: #1890ff;
-        background: #e6f7ff;
+        color: var(--shell-accent-sky-ink);
+        border-color: var(--shell-accent-sky-ink);
+        background: var(--shell-accent-sky-bg);
       }
     }
   }
@@ -444,7 +444,7 @@ defineExpose({
     color: rgba(0, 0, 0, 0.45);
     font-size: 14px;
     padding: 24px 0;
-    background: #fafafa;
+    background: var(--bg-hover);
     border-radius: 4px;
   }
 

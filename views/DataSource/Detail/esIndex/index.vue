@@ -1,6 +1,6 @@
 <template>
   <div class="es-index-container">
-    <IndexList
+    <IndexList @pending="pending = $event"
       :selected-index="selectedItem.index"
       @select="handleIndexSelect"
     />
@@ -10,13 +10,16 @@
       class="divider"
     />
 
-    <IndexContent :selectedItem="selectedItem" />
+    <a-skeleton v-if="pending" active :paragraph="{ rows: 8 }" />
+    <IndexContent v-else :selectedItem="selectedItem" />
   </div>
 </template>
 
 <script setup lang="ts">
 import IndexList from './components/IndexList.vue'
 import IndexContent from './components/IndexContent.vue'
+
+const pending = ref(true)
 
 defineOptions({ name: 'EsIndex' })
 

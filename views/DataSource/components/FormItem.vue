@@ -2,7 +2,7 @@
   <div class="form-item">
     <a-tooltip
       :title="error"
-      color="#ff4d4f"
+      color="var(--danger)"
       placement="topRight"
     >
       <a-badge
@@ -62,11 +62,11 @@ watch(
 }
 
 .form-error {
-  border-color: #ff4d4f !important;
+  border-color: var(--danger) !important;
 
   &:hover,
   &:focus {
-    border-color: #ff7875 !important;
+    border-color: var(--danger) !important;
     box-shadow: 0 0 0 2px rgba(255, 77, 79, 0.2) !important;
   }
 }

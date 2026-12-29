@@ -12,41 +12,43 @@
     </ListHeader>
 
     <div class="collection-list">
-      <a-spin :spinning="loading">
-        <a-list
-          v-if="filteredListData.length > 0"
-          size="small"
-          :data-source="filteredListData"
-          :split="false"
-        >
-          <template #renderItem="{ item }">
-            <a-list-item
-              class="collection-item"
-              @click="handleClick(item)"
-              :class="selectedItem === item.name ? 'collection-item-active' : ''"
-            >
-              <div class="collection-item-content">
-                <a-space>
-                  <AIcon type="DatabaseOutlined" />
-                  <j-ellipsis>{{ item.name }}</j-ellipsis>
-                </a-space>
-                <span
-                  v-if="item.fields?.length > 0"
-                  class="collection-count"
-                >
-                  {{ item.fields.length }}{{ $t('DataSource.Collection.100094-5') }}
-                </span>
-              </div>
-            </a-list-item>
-          </template>
-        </a-list>
-        <div
-          v-else
-          class="empty-collection"
-        >
-          <j-empty />
-        </div>
-      </a-spin>
+      <a-skeleton v-if="initialLoading" active :title="false" :paragraph="{ rows: 8 }" />
+      <a-alert v-else-if="loadError" type="error" show-icon :message="$t('DataSource.workspace.loadFailed')">
+        <template #action><a-button @click="loadInitialData()">{{ $t('DataSource.list.retry') }}</a-button></template>
+      </a-alert>
+      <a-list
+        v-else-if="filteredListData.length > 0"
+        size="small"
+        :data-source="filteredListData"
+        :split="false"
+      >
+        <template #renderItem="{ item }">
+          <a-list-item
+            class="collection-item"
+            @click="handleClick(item)"
+            :class="selectedItem === item.name ? 'collection-item-active' : ''"
+          >
+            <div class="collection-item-content">
+              <a-space>
+                <AIcon type="DatabaseOutlined" />
+                <j-ellipsis>{{ item.name }}</j-ellipsis>
+              </a-space>
+              <span
+                v-if="item.fields?.length > 0"
+                class="collection-count"
+              >
+                {{ item.fields.length }}{{ $t('DataSource.Collection.100094-5') }}
+              </span>
+            </div>
+          </a-list-item>
+        </template>
+      </a-list>
+      <div
+        v-else
+        class="empty-collection"
+      >
+        <j-empty />
+      </div>
     </div>
   </div>
 </template>
@@ -73,7 +75,7 @@ const props = withDefaults(defineProps<Props>(), {
   initialSelectedCollection: ''
 })
 
-const emit = defineEmits(['click', 'loaded'])
+const emit = defineEmits(['pending', 'click', 'loaded'])
 
 const route = useRoute()
 const typeId = route.query.typeId as string
@@ -83,6 +85,8 @@ const searchQuery = ref('')
 const sourceData = ref<CollectionSchema[]>([])
 const listData = ref<CollectionSchema[]>([])
 const selectedItem = ref('')
+const initialLoading = ref(true)
+const loadError = ref(false)
 const loading = ref(false)
 
 // 过滤后的数据
@@ -115,38 +119,42 @@ const handleClick = (clickItem: CollectionSchema) => {
 // 初始加载数据
 const loadInitialData = async () => {
   loading.value = true
+  loadError.value = false
+  initialLoading.value = !listData.value.length
+  emit('pending', initialLoading.value)
   try {
     const resp = await queryDataSource(typeId, dataSourceId, 'GetCollectionNames', {})
-    if (resp.success && resp.result) {
-      // 将集合名称数组转换为 CollectionSchema 格式
-      const collections = Array.isArray(resp.result) ? resp.result : []
-      sourceData.value = collections.map((name: string) => ({
-        name,
-        fields: []
-      }))
-      listData.value = sourceData.value
+    if (!resp.success || !resp.result) throw new Error()
+    // 将集合名称数组转换为 CollectionSchema 格式
+    const collections = Array.isArray(resp.result) ? resp.result : []
+    sourceData.value = collections.map((name: string) => ({
+      name,
+      fields: []
+    }))
+    listData.value = sourceData.value
 
-      // 通知父组件集合已加载
-      emit('loaded', listData.value)
+    // 通知父组件集合已加载
+    emit('loaded', listData.value)
 
-      if (listData.value.length > 0) {
-        // 如果有初始选中的集合，选中它；否则选中第一个
-        if (props.initialSelectedCollection) {
-          const targetCollection = listData.value.find((item) => item.name === props.initialSelectedCollection)
-          if (targetCollection) {
-            handleClick(targetCollection)
-          } else {
-            handleClick(listData.value[0])
-          }
+    if (listData.value.length > 0) {
+      // 如果有初始选中的集合，选中它；否则选中第一个
+      if (props.initialSelectedCollection) {
+        const targetCollection = listData.value.find((item) => item.name === props.initialSelectedCollection)
+        if (targetCollection) {
+          handleClick(targetCollection)
         } else {
           handleClick(listData.value[0])
         }
+      } else {
+        handleClick(listData.value[0])
       }
     }
   } catch (error) {
-    console.error('加载集合失败:', error)
+    loadError.value = true
     emit('loaded', [])
   } finally {
+    initialLoading.value = false
+    emit('pending', false)
     loading.value = false
   }
 }
@@ -184,6 +192,7 @@ defineExpose({
 .collection-list {
   flex: 1;
   overflow: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   scrollbar-gutter: stable;
@@ -199,11 +208,11 @@ defineExpose({
   padding: 8px 12px;
   cursor: pointer;
   border-radius: 4px;
-  transition: all 0.3s;
+  transition: color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast);
   margin: 0 0 4px 0;
 
   &:hover {
-    background-color: #f5f5f5;
+    background-color: var(--bg-hover);
   }
 
   .collection-item-content {
@@ -213,7 +222,7 @@ defineExpose({
     width: 100%;
 
     .collection-count {
-      color: #999;
+      color: var(--text-color-secondary);
       font-size: 12px;
       white-space: nowrap;
       margin-left: 8px;
@@ -222,15 +231,15 @@ defineExpose({
 }
 
 .collection-item-active {
-  background-color: #f0f9ff;
-  border-color: #d0ebff;
+  background-color: var(--shell-accent-sky-bg);
+  border-color: var(--shell-accent-sky-bg);
 
   .anticon {
-    color: #1890ff;
+    color: var(--shell-accent-sky-ink);
   }
 
   :deep(.j-ellipsis) {
-    color: #1890ff;
+    color: var(--shell-accent-sky-ink);
   }
 }
 

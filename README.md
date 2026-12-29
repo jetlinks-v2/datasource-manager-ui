@@ -2,31 +2,70 @@
 
 运行时数据源管理前端模块，菜单配置入口为 `baseMenu.json` 的 `system/DataSource`。
 
-## 数据源列表布局
+## 页面与请求行为
 
-左侧搜索参考设备管理 `runtime-ui/modules/device-manager-ui/views/device/list/components/IotDeviceScopeSidebar.vue`：使用带前置搜索图标、可清空的简单输入框，按分类名称即时过滤侧栏树并保留匹配路径；只有点击分类才切换右侧数据范围。清空搜索恢复完整树并保留选中分类；右侧列表使用公共 `ConditionFilter`。
+`/system/ps/data-sources` 由 `index.ts` 注册列表和详情的零内边距覆盖。详情路由预加载 `DetailWorkspaceSkeleton`，仅切换查询参数时保留当前工作区。
 
-`/system/ps/data-sources` 参考角色管理页 `runtime-ui/modules/authentication-manager-ui/views/system/Role/`，使用等高左右分栏：左侧分类标题、常驻搜索、全部/分类树、底部新增分类；右侧为同一行的条件筛选与新增入口，以及数据源表格。侧栏宽度为 `18.75rem`，支持收起，长名称省略；窄窗口由表格内部横向滚动承载业务列，操作列固定在右侧。
+- `views/DataSource/index.vue` 通过 `ResponsiveSplitter` 组织分类和表格。分类加载期间两侧显示骨架，选中默认分类后才挂载列表。分类搜索仅过滤左侧树，点击分类时清空右侧筛选。侧栏默认宽 300px，支持拖动、收起和在窄窗口打开。
+- `DataSourceList.vue` 使用 `ResponsiveToolbar`、`ConditionFilter` 和 `TableActions`。编辑常驻，命令配置与删除收进更多菜单，删除单独分隔并确认。分类、列表和编辑表单各自处理加载失败及重试。
+- `Detail/index.vue` 以路由 ID 隔离详情、子页和回填请求。加载失败可重试，资源不存在时可返回列表。表、索引、集合、Redis 键和命令分别管理加载状态。
+- `Detail/QueryPage.vue` 复用公共 `ProTable` 骨架及请求取消机制，供表数据、索引数据、集合数据和查询预览使用。请求失败保留重试入口，重试沿用失败页码和条数。只有成功返回零行才显示空态。索引与 Redis 追加失败时保留已显示的记录。
+- `components/dataSourceModal/SourceDetailsAdd.vue` 等待分类就绪后回填表单，校验开始时锁定提交。命令导入通过 `system/DataSource:import` 控制，上传完成后再次校验权限。
 
-实现归属 `runtime-ui/modules/datasource-manager-ui`：
+<details>
+<summary>页面实现、资源与测试文件索引</summary>
 
-- `views/DataSource/index.vue`：单层透明 `FullPage` 与 `EqualHeightColumns`，组织分类和列表。
-- `views/DataSource/components/DataSourceCategorySidebar.vue`：分类浏览与编辑弹窗；分类仍使用平级数据，树根“全部”用于浏览全部数据源。
-- `views/DataSource/DataSourceList.vue`、`table.ts`：使用 `ConditionFilter`、`TableActions` 和 `CloudEmpty`；编辑、命令配置直接展示，删除置于更多菜单并保留确认提示。
-- `views/DataSource/composables/useDataSourceCategories.ts`、`useDataSourceList.ts`、`types.ts`：管理分类请求、完整分类缓存、筛选、分页、弹窗与生命周期。左侧复用 `filterTreeNodes` 过滤新派生的树节点，不修改完整分类缓存；分类切换同步清空右侧可见筛选和查询条件；删除成功只触发一次列表刷新；分类旧刷新请求不能覆盖新响应。
-- `locales/lang/zh.json`、`en.json`、`ja.json`：同步分类标题、编辑、失败重试及空态文案。
+- 模块根目录　[index.ts](index.ts)
+- `locales/lang`　[en.json](locales/lang/en.json)、[ja.json](locales/lang/ja.json)、[zh.json](locales/lang/zh.json)
+- `tests`　[dataSourcePage.test.mjs](tests/dataSourcePage.test.mjs)
+- `views/DataSource`　[DataSourceList.vue](views/DataSource/DataSourceList.vue)、[index.vue](views/DataSource/index.vue)
+- `views/DataSource/Detail`　[QueryPage.vue](views/DataSource/Detail/QueryPage.vue)、[index.vue](views/DataSource/Detail/index.vue)
+- `views/DataSource/Detail/collection`　[index.vue](views/DataSource/Detail/collection/index.vue)
+- `views/DataSource/Detail/collection/components`　[CollectionDataTable.vue](views/DataSource/Detail/collection/components/CollectionDataTable.vue)、[CollectionList.vue](views/DataSource/Detail/collection/components/CollectionList.vue)、[CollectionStats.vue](views/DataSource/Detail/collection/components/CollectionStats.vue)、[IndexKeysPreview.vue](views/DataSource/Detail/collection/components/IndexKeysPreview.vue)、[PreviewModal.vue](views/DataSource/Detail/collection/components/PreviewModal.vue)
+- `views/DataSource/Detail/dataList`　[index.vue](views/DataSource/Detail/dataList/index.vue)
+- `views/DataSource/Detail/dataList/AddData`　[index.vue](views/DataSource/Detail/dataList/AddData/index.vue)、[utils.ts](views/DataSource/Detail/dataList/AddData/utils.ts)
+- `views/DataSource/Detail/dataList/AddData/ApiSend`　[index.vue](views/DataSource/Detail/dataList/AddData/ApiSend/index.vue)
+- `views/DataSource/Detail/dataList/AddData/ApiSend/RequestParams`　[index.vue](views/DataSource/Detail/dataList/AddData/ApiSend/RequestParams/index.vue)
+- `views/DataSource/Detail/dataList/AddData/ApiSend/ResponseResult`　[index.vue](views/DataSource/Detail/dataList/AddData/ApiSend/ResponseResult/index.vue)
+- `views/DataSource/Detail/dataList/AddData/EsDatasourceQuery`　[index.vue](views/DataSource/Detail/dataList/AddData/EsDatasourceQuery/index.vue)
+- `views/DataSource/Detail/dataList/AddData/EsDatasourceQuery/components`　[EsFieldSelector.vue](views/DataSource/Detail/dataList/AddData/EsDatasourceQuery/components/EsFieldSelector.vue)
+- `views/DataSource/Detail/dataList/AddData/MongoDatasourceQuery/components`　[CommonQuery.vue](views/DataSource/Detail/dataList/AddData/MongoDatasourceQuery/components/CommonQuery.vue)、[FieldSelector.vue](views/DataSource/Detail/dataList/AddData/MongoDatasourceQuery/components/FieldSelector.vue)、[QueryResults.vue](views/DataSource/Detail/dataList/AddData/MongoDatasourceQuery/components/QueryResults.vue)
+- `views/DataSource/Detail/dataList/AddData/MongoDatasourceQuery/components/AggregateQuery`　[HelpDocument.vue](views/DataSource/Detail/dataList/AddData/MongoDatasourceQuery/components/AggregateQuery/HelpDocument.vue)、[PipelineStages.vue](views/DataSource/Detail/dataList/AddData/MongoDatasourceQuery/components/AggregateQuery/PipelineStages.vue)、[StageEditor.vue](views/DataSource/Detail/dataList/AddData/MongoDatasourceQuery/components/AggregateQuery/StageEditor.vue)、[index.vue](views/DataSource/Detail/dataList/AddData/MongoDatasourceQuery/components/AggregateQuery/index.vue)
+- `views/DataSource/Detail/dataList/AddData/MongoDatasourceQuery/utils`　[pipelineParser.ts](views/DataSource/Detail/dataList/AddData/MongoDatasourceQuery/utils/pipelineParser.ts)
+- `views/DataSource/Detail/dataList/AddData/RdbDatasourceQuery`　[index.vue](views/DataSource/Detail/dataList/AddData/RdbDatasourceQuery/index.vue)
+- `views/DataSource/Detail/dataList/AddData/RdbDatasourceQuery/components`　[FieldSelector.vue](views/DataSource/Detail/dataList/AddData/RdbDatasourceQuery/components/FieldSelector.vue)、[QueryResults.vue](views/DataSource/Detail/dataList/AddData/RdbDatasourceQuery/components/QueryResults.vue)
+- `views/DataSource/Detail/dataList/AddData/RedisDatasourceQuery/components`　[CommonQuery.vue](views/DataSource/Detail/dataList/AddData/RedisDatasourceQuery/components/CommonQuery.vue)、[LuaScriptEditor.vue](views/DataSource/Detail/dataList/AddData/RedisDatasourceQuery/components/LuaScriptEditor.vue)、[ScriptQuery.vue](views/DataSource/Detail/dataList/AddData/RedisDatasourceQuery/components/ScriptQuery.vue)
+- `views/DataSource/Detail/dataList/AddData/WebSocketSend`　[index.vue](views/DataSource/Detail/dataList/AddData/WebSocketSend/index.vue)
+- `views/DataSource/Detail/dataList/AddData/WebSocketSend/RequestParams`　[index.vue](views/DataSource/Detail/dataList/AddData/WebSocketSend/RequestParams/index.vue)
+- `views/DataSource/Detail/dataList/AddData/WebSocketSend/ResponseResult`　[index.vue](views/DataSource/Detail/dataList/AddData/WebSocketSend/ResponseResult/index.vue)
+- `views/DataSource/Detail/dataList/AddData/components`　[CommandList.vue](views/DataSource/Detail/dataList/AddData/components/CommandList.vue)、[CommandModal.vue](views/DataSource/Detail/dataList/AddData/components/CommandModal.vue)、[DebugModal.vue](views/DataSource/Detail/dataList/AddData/components/DebugModal.vue)、[JsonEditor.vue](views/DataSource/Detail/dataList/AddData/components/JsonEditor.vue)、[TableCard.vue](views/DataSource/Detail/dataList/AddData/components/TableCard.vue)、[utils.ts](views/DataSource/Detail/dataList/AddData/components/utils.ts)
+- `views/DataSource/Detail/dataList/AddData/components/CheckTest`　[index.vue](views/DataSource/Detail/dataList/AddData/components/CheckTest/index.vue)
+- `views/DataSource/Detail/dataList/AddData/components/CommandParams`　[CommandTable.vue](views/DataSource/Detail/dataList/AddData/components/CommandParams/CommandTable.vue)、[DataTypeCell.vue](views/DataSource/Detail/dataList/AddData/components/CommandParams/DataTypeCell.vue)、[DataTypeEditor.vue](views/DataSource/Detail/dataList/AddData/components/CommandParams/DataTypeEditor.vue)、[index.vue](views/DataSource/Detail/dataList/AddData/components/CommandParams/index.vue)
+- `views/DataSource/Detail/dataList/AddData/components/CommandParams/DataType`　[Boolean.vue](views/DataSource/Detail/dataList/AddData/components/CommandParams/DataType/Boolean.vue)、[Enum.vue](views/DataSource/Detail/dataList/AddData/components/CommandParams/DataType/Enum.vue)、[Object.vue](views/DataSource/Detail/dataList/AddData/components/CommandParams/DataType/Object.vue)
+- `views/DataSource/Detail/esIndex`　[index.vue](views/DataSource/Detail/esIndex/index.vue)
+- `views/DataSource/Detail/esIndex/components`　[IndexContent.vue](views/DataSource/Detail/esIndex/components/IndexContent.vue)、[IndexList.vue](views/DataSource/Detail/esIndex/components/IndexList.vue)
+- `views/DataSource/Detail/info`　[RedisConnection.vue](views/DataSource/Detail/info/RedisConnection.vue)
+- `views/DataSource/Detail/info/components`　[DescriptionItemList.vue](views/DataSource/Detail/info/components/DescriptionItemList.vue)、[InfoCard.vue](views/DataSource/Detail/info/components/InfoCard.vue)
+- `views/DataSource/Detail/query`　[index.vue](views/DataSource/Detail/query/index.vue)
+- `views/DataSource/Detail/redisKey`　[index.vue](views/DataSource/Detail/redisKey/index.vue)
+- `views/DataSource/Detail/redisKey/components`　[KeyDetail.vue](views/DataSource/Detail/redisKey/components/KeyDetail.vue)、[KeyList.vue](views/DataSource/Detail/redisKey/components/KeyList.vue)
+- `views/DataSource/Detail/redisKey/components/dataTypes`　[PreviewPopover.vue](views/DataSource/Detail/redisKey/components/dataTypes/PreviewPopover.vue)、[StringType.vue](views/DataSource/Detail/redisKey/components/dataTypes/StringType.vue)
+- `views/DataSource/Detail/table`　[index.vue](views/DataSource/Detail/table/index.vue)
+- `views/DataSource/Detail/table/components`　[TableContent.vue](views/DataSource/Detail/table/components/TableContent.vue)、[TableList.vue](views/DataSource/Detail/table/components/TableList.vue)
+- `views/DataSource/components`　[DataSourceCategorySidebar.vue](views/DataSource/components/DataSourceCategorySidebar.vue)、[FormItem.vue](views/DataSource/components/FormItem.vue)、[ListHeader.vue](views/DataSource/components/ListHeader.vue)、[table.ts](views/DataSource/components/table.ts)
+- `views/DataSource/components/dataSourceModal`　[DialogTips.vue](views/DataSource/components/dataSourceModal/DialogTips.vue)、[SourceDetailsAdd.vue](views/DataSource/components/dataSourceModal/SourceDetailsAdd.vue)、[TypeAdd.vue](views/DataSource/components/dataSourceModal/TypeAdd.vue)
+- `views/DataSource/components/dataSourceModal/FormItem`　[BaseFormInfo.vue](views/DataSource/components/dataSourceModal/FormItem/BaseFormInfo.vue)、[FormItemMongo.vue](views/DataSource/components/dataSourceModal/FormItem/FormItemMongo.vue)、[FormItemRedis.vue](views/DataSource/components/dataSourceModal/FormItem/FormItemRedis.vue)、[FormItemWebSocket.vue](views/DataSource/components/dataSourceModal/FormItem/FormItemWebSocket.vue)
+- `views/DataSource/components/dataSourceModal/FormItem/FormItemApi`　[HeaderParamsTable.vue](views/DataSource/components/dataSourceModal/FormItem/FormItemApi/HeaderParamsTable.vue)、[index.vue](views/DataSource/components/dataSourceModal/FormItem/FormItemApi/index.vue)
+- `views/DataSource/composables`　[useDataSource.ts](views/DataSource/composables/useDataSource.ts)、[useDataSourceCategories.ts](views/DataSource/composables/useDataSourceCategories.ts)、[useDataSourceList.ts](views/DataSource/composables/useDataSourceList.ts)、[useTestConnection.ts](views/DataSource/composables/useTestConnection.ts)
 
-原数据源接口、权限标识、分类默认项保护、详情导航与连接配置流程保持原契约。分类侧栏使用本模块组件，是因为现有 `CategorySelect` 不提供本布局所需的自定义头尾插槽，`TagManagerSidebar` 则依赖分类与标签两级模型。
+</details>
 
-验证结果：
+## 验证范围
 
-- `node --test tests/dataSourcePage.test.mjs`：9 项通过，覆盖分类并发刷新、简单搜索保留选中项/缓存/匹配路径、清空与空结果、重名校验、保存失败重试、默认项保护、组合筛选与分页、错误重试、操作权限、删除刷新与弹窗生命周期。
-- Vue 脚本/模板与 Less 定向编译、国际化 JSON 解析、`git diff --check` 通过。当前运行时工作区没有独立 lint 或 `check:ui-style` 脚本。
-- 在 `runtime-ui/` 执行 `pnpm -F jetlinks-web-core build -- --module-name datasource-manager-ui`：通过，仍有既有输出选项、共享样式及大文件分包警告。
-- 在 `runtime-ui/` 执行 `pnpm exec vue-tsc --noEmit --pretty false -p modules/datasource-manager-ui/tsconfig.json`：未通过；修改前后均为相同的 221 条既有诊断，本次无新增诊断。
-- 浏览器使用真实页面、共享组件和连接表单配合模拟接口验证：分类搜索/切换、名称筛选、分页、侧栏收起/展开、分类弹窗校验、行删除确认取消、数据源新增/编辑弹窗及分类回填均正常。1440px 桌面宽度无需横向滚动；900px 窗口页面无横向溢出，表格内部滚动且新增按钮保持可见；控制台无错误。
-- 简单搜索浏览器复验：输入“历史”后仅左侧保留“全部 → 历史归档”，右侧仍为 18 条；点击“历史归档”后为 10 条；无匹配关键词显示搜索空态，清空恢复完整树且仍选中“历史归档”。
-- 尚未连接真实后端验收实际增删改、连接测试和权限数据范围。可在仓库根目录执行 `pnpm -C runtime-ui dev`，登录后进入上述路由复验；本次浏览器验证未修改真实业务数据。
+- 在模块目录执行 `node --test tests/*.test.mjs`，30 项通过。覆盖分类并发刷新、组合筛选、分页重试、迟到响应、弹窗流程、数据能力和帮助入口。
+- Vue 定向编译通过，覆盖 98 个组件和 80 个样式块。中英日文各 913 个文案键，包含集合预览和 Redis 的 14 个补全键。键名、占位符、旧包导入、CSS 变量、可见中文和废弃弹窗绑定检查通过。
+- 在 `runtime-ui` 下执行 `pnpm exec vue-tsc --noEmit --pretty false -p modules/datasource-manager-ui/tsconfig.json` 可复核类型检查。当前仍有 153 条诊断，其中共享代码 152 条，本模块 1 条为 `index.ts` 注册资源与 `ModuleResource` 的既有类型不匹配。
+- 工作区和模块未提供独立 lint 脚本。本次未运行构建、浏览器或真实后端联调。可在 `runtime-ui` 执行 `pnpm dev` 后复核分类回填、连接测试、导入权限、分页失败及不同 ID 间快速切换。
 
 ## 菜单数据权限
 

@@ -41,8 +41,11 @@
       v-else-if="loading"
       class="loading-container"
     >
-      <a-spin :tip="$t('Info.Redis.100067-21')" />
+      <a-skeleton active :paragraph="{ rows: 5 }" />
     </div>
+    <a-alert v-else-if="loadError" type="error" show-icon :message="$t('DataSource.workspace.loadFailed')">
+      <template #action><a-button @click="fetchServerInfo">{{ $t('DataSource.list.retry') }}</a-button></template>
+    </a-alert>
   </div>
 </template>
 
@@ -53,7 +56,6 @@ import MaskDisplay from './components/MaskDisplay.vue'
 import TitleComponent from '@jetlinks-web-core/components/TitleComponent/index.vue'
 import InfoCard from './components/InfoCard.vue'
 import { queryDataSource } from '@datasource-manager-ui/api/data/datasource'
-import { onlyMessage } from '@jetlinks-web/utils'
 import { formatExpiration } from '../utils'
 
 const { t: $t } = useI18n()
@@ -112,11 +114,12 @@ const redisData = reactive<ShareConfig>({
 // 模拟数据
 const serverInfo = ref<ServerInfo>()
 const loading = ref(false)
+const loadError = ref(false)
 
 const items = computed<DescriptionItem[]>(() => [
   { key: 'host', label: $t('Info.Redis.100067-3'), value: redisData.host || '--', condition: true },
-  { key: 'port', label: $t('Info.Redis.100067-4'), value: String(redisData.port || '--'), condition: true },
-  { key: 'databaseIndex', label: $t('Info.Redis.100067-5'), value: String(redisData.databaseIndex || '--'), condition: true },
+  { key: 'port', label: $t('Info.Redis.100067-4'), value: String(redisData.port ?? '--'), condition: true },
+  { key: 'databaseIndex', label: $t('Info.Redis.100067-5'), value: String(redisData.databaseIndex ?? '--'), condition: true },
   { key: 'userName', label: $t('Info.Redis.100067-6'), value: redisData.userName || '--', condition: true },
   {
     key: 'password',
@@ -183,17 +186,19 @@ const fetchServerInfo = async () => {
   if (!typeId) return
 
   loading.value = true
+  loadError.value = false
   try {
     const { shareConfig } = info.value
     const res = await queryDataSource(typeId, dataSourceId, 'ServerInfo', {
       index: shareConfig.databaseIndex
     })
-    if (res.status === 200 && res.result) {
+    if (!res.success) throw new Error()
+    if (res.result) {
       serverInfo.value = res.result
     }
   } catch (error) {
-    console.error('获取服务器信息失败:', error)
-    onlyMessage($t('Info.Redis.100067-22'), 'error')
+    console.error(error)
+    loadError.value = true
   } finally {
     loading.value = false
   }

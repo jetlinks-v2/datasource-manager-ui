@@ -54,7 +54,7 @@
       <!-- 条件过滤组件 -->
       <div
         v-if="resultColumns.length > 0"
-        :key="randomString(6)"
+        :key="selectedTable"
       >
         <ProSearch
           :columns="resultColumns"
@@ -76,7 +76,7 @@
 </template>
 
 <script setup lang="ts">
-import { onlyMessage, randomString } from '@jetlinks-web/utils'
+import { onlyMessage } from '@jetlinks-web-core/utils'
 import { queryDataSource } from '@datasource-manager-ui/api/data/datasource'
 import { ColumnSchema, Key, TableSchema } from './type'
 import { useSqlKeywords } from '@datasource-manager-ui/hooks/useSqlKeywords'
@@ -259,105 +259,23 @@ const handleSearch = (e: any) => {
   resultQueryParams.value.terms = e.terms
 }
 
-const handleRequest = (request: any) =>
-  new Promise((resolve) => {
-    if (request?.table || request?.sql) {
-      // 捕获请求发起时的 tab 状态，避免竞态条件
-      const requestTabState = activeTab.value
-
-      queryDataSource(typeId, dataSourceId, 'QueryPager', request)
-        .then((resp: any) => {
-          // 如果当前 tab 已经切换，忽略此次响应，返回空数据
-          if (activeTab.value !== requestTabState) {
-            resolve({
-              code: resp.status,
-              status: resp.status,
-              success: resp.success,
-              result: {
-                data: [],
-                pageSize: resp.result.pageSize,
-                pageIndex: resp.result.pageIndex,
-                total: 0
-              }
-            })
-            return
-          }
-
-          if (requestTabState === 'sql') {
-            // SQL模式下，只有 sql 非空且没有 table 参数时才是有效请求
-            const isValidSqlRequest = request?.sql && !request?.table
-
-            if (isValidSqlRequest) {
-              const resultData = resp.result?.data || []
-              if (resultData.length > 0) {
-                const _columns = Object.keys(resultData[0] || {}).map((key: any) => ({
-                  title: key,
-                  dataIndex: key,
-                  key: key,
-                  width: 100,
-                  search: { type: 'string' }
-                }))
-
-                if (JSON.stringify(_columns) !== JSON.stringify(resultColumns.value)) {
-                  resultColumns.value = _columns
-                }
-              }
-            } else {
-              // 无效的 SQL 请求（混合参数或空 sql），返回空数据
-              resolve({
-                code: resp.status,
-                status: resp.status,
-                success: resp.success,
-                result: {
-                  data: [],
-                  pageSize: resp.result.pageSize,
-                  pageIndex: resp.result.pageIndex,
-                  total: 0
-                }
-              })
-              return
-            }
-          }
-
-          // 计算返回的数据
-          let resultData = resp.result.data
-          if (requestTabState === 'visual' && selectedRowKeys.value.length === 0) {
-            resultData = []
-          }
-
-          resolve({
-            code: resp.status,
-            status: resp.status,
-            success: resp.success,
-            result: {
-              data: resultData,
-              pageSize: resp.result.pageSize,
-              pageIndex: resp.result.pageIndex,
-              total: resp.result.total
-            }
-          })
-        })
-        .catch(() => {
-          resolve({ code: 'error', status: 500, success: false })
-        })
-        .finally(() => {
-          testQueryLoading.value = false
-        })
-    } else {
-      resolve({
-        code: 200,
-        status: 200,
-        success: true,
-        result: {
-          data: [],
-          pageSize: 0,
-          pageIndex: 0,
-          total: 0
-        }
-      })
-      testQueryLoading.value = false
+const handleRequest = async (query: Record<string, unknown>, { signal }: { signal: AbortSignal }) => {
+  const tab = activeTab.value
+  try {
+    const response = await queryDataSource(typeId, dataSourceId, 'QueryPager', query)
+    if (signal.aborted || activeTab.value !== tab || !response.success || !response.result) return response
+    if (tab === 'sql' && query.sql && !query.table) {
+      resultColumns.value = Object.keys(response.result.data?.[0] ?? {}).map(key => ({
+        title: key, dataIndex: key, key, width: 100, search: { type: 'string' }
+      }))
+    } else if (tab === 'visual' && !selectedRowKeys.value.length) {
+      return { ...response, result: { ...response.result, data: [], total: 0 } }
     }
-  })
+    return response
+  } finally {
+    if (!signal.aborted) testQueryLoading.value = false
+  }
+}
 
 const validateAll = async () => {
   if (activeTab.value === 'sql') {
@@ -378,6 +296,7 @@ const validateAll = async () => {
 watch(activeTab, (newTab, oldTab) => {
   if (newTab === oldTab) return
 
+  testQueryLoading.value = false
   const params = resultQueryParams.value
   if (newTab === 'sql') {
     delete params.table
@@ -426,7 +345,7 @@ onMounted(() => {
         }
       }
     } catch (error) {
-      console.error('初始化数据失败', error)
+      console.error(error)
     }
   })
 })
