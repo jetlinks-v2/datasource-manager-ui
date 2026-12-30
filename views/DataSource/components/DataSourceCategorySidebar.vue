@@ -19,7 +19,7 @@
         <a-alert v-if="state.error" type="error" show-icon :message="t('DataSource.category.loadFailed')">
           <template #action><a-button size="small" @click="emit('retry')">{{ t('DataSource.list.retry') }}</a-button></template>
         </a-alert>
-        <a-tree
+        <AutoTree
           v-else-if="treeData.length" :key="state.keyword.trim()" :tree-data="treeData"
           :field-names="{ title: 'name', key: 'id', children: 'children' }"
           :selected-keys="state.selected.id ? [state.selected.id] : []"
@@ -44,7 +44,7 @@
               </div>
             </div>
           </template>
-        </a-tree>
+        </AutoTree>
         <CloudEmpty v-else-if="!state.loading" :search="state.keyword.trim()" :search-name="t('DataSource.category.title')" />
       </template>
     </div>
